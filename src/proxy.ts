@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
 
   if (!isPrivateOrAuthRoute) {
     const host = request.headers.get("host")?.toLowerCase().split(":")[0];
-    if (host) {
+    if (host && !host.endsWith(".vercel.app")) {
       const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "catalogo.com")
         .toLowerCase()
         .replace(/^\.+|\.+$/g, "");
