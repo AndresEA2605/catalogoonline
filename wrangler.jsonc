@@ -4,6 +4,11 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-07",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": {
+    "NEXT_PUBLIC_APP_URL": "https://catalogoonline.com",
+    "NEXT_PUBLIC_ROOT_DOMAIN": "catalogoonline.com",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://bubbqkpfydxvuqqxnuqj.supabase.co"
+  },
   "observability": {
     "enabled": true
   },
