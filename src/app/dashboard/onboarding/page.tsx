@@ -10,7 +10,6 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
-import { VERCEL_APP_HOST } from "@/lib/domain";
 import { createStore } from "@/modules/stores/actions";
 import { getUserStores } from "@/modules/stores/service";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
@@ -79,7 +78,7 @@ async function OnboardingContent() {
               Dirección web de tu catálogo
               <div className="grid gap-2">
                 <span className="rounded-xl border border-border bg-muted px-3 py-2 font-mono text-xs text-muted-foreground">
-                  {VERCEL_APP_HOST}/catalog/
+                  /catalog/
                 </span>
                 <Input name="slug" maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="flores-de-abril" />
               </div>

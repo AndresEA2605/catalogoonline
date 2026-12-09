@@ -1,6 +1,7 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
-export async function getPublicStore(tenant: string) {
+export const getPublicStore = cache(async (tenant: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("stores")
@@ -10,7 +11,7 @@ export async function getPublicStore(tenant: string) {
     .maybeSingle();
   if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
   return data;
-}
+});
 
 export async function getPublicCategories(storeId: string) {
   const supabase = await createClient();
@@ -74,7 +75,7 @@ export async function getPublicProductImages(productIds: string[]) {
   return data;
 }
 
-export async function getPublicProduct(storeId: string, slug: string) {
+export const getPublicProduct = cache(async (storeId: string, slug: string) => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
@@ -98,4 +99,4 @@ export async function getPublicProduct(storeId: string, slug: string) {
     : { data: [], error: null };
   if (categoriesError) throw new Error(`No se pudieron cargar las categorías: ${categoriesError.message}`);
   return { ...data, images: imagesResult.data, categories };
-}
+});

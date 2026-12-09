@@ -38,7 +38,15 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return updateSession(request);
+  const isCatalogPreview =
+    pathname.startsWith("/catalog/") &&
+    request.nextUrl.searchParams.get("preview") === "1";
+
+  if (isPrivateOrAuthRoute || isCatalogPreview) {
+    return updateSession(request);
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {

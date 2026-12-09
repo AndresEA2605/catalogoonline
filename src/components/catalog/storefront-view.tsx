@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ArrowUpRight, ImagePlus, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
 import { ProductImageCarousel } from "@/components/catalog/product-image-carousel";
-import { VERCEL_APP_HOST, VERCEL_APP_URL } from "@/lib/domain";
 import { getStoreThemeStyle, STORE_FONTS, type StoreDesign } from "@/modules/stores/design";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import type { Category, Product, ProductImage, Store } from "@/types";
@@ -64,7 +63,6 @@ export function StorefrontView({
 
   const isPrivatePreview = !store.is_published && (previewMode || Boolean(editor));
   const catalogHref = getCatalogHref();
-  const catalogLinkHref = isPrivatePreview ? catalogHref : `${VERCEL_APP_URL}${catalogHref}`;
 
   return (
     <div
@@ -138,14 +136,14 @@ export function StorefrontView({
           </div>
           <div className="flex items-center justify-end gap-3">
             <Link
-              href={catalogLinkHref}
+              href={catalogHref}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
               aria-label={isPrivatePreview ? `Abrir vista previa de ${store.name}` : `Abrir catálogo de ${store.name} en Vercel`}
             >
               <span className="truncate">
-                {isPrivatePreview ? "Vista previa privada" : `${VERCEL_APP_HOST}/catalog/${tenant}`}
+                {isPrivatePreview ? "Vista previa privada" : `/catalog/${tenant}`}
               </span>
               <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
             </Link>

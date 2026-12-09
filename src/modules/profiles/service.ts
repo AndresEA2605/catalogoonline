@@ -35,7 +35,7 @@ export async function getUserProfile(userId: string): Promise<Profile | null> {
     .maybeSingle();
 
   if (error) {
-    return null;
+    throw new Error(`No se pudo cargar el perfil del usuario: ${error.message}`);
   }
 
   return data;

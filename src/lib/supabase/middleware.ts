@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicSupabaseEnv } from "@/lib/env";
+import { isExpectedUnauthenticatedError } from "@/lib/supabase/auth-errors";
 import type { Database } from "@/types/database.types";
 
 const PROTECTED_PREFIXES = ["/dashboard"];
@@ -35,7 +36,12 @@ export async function updateSession(request: NextRequest) {
   // Always use getUser() on the server to validate the session with Supabase Auth.
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+  if (error && !isExpectedUnauthenticatedError(error)) {
+    console.error("No se pudo validar la sesión con Supabase.", error);
+    return new NextResponse("No se pudo validar la sesión. Inténtalo más tarde.", { status: 503 });
+  }
 
   const pathname = request.nextUrl.pathname;
 

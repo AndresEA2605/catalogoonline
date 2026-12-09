@@ -1,19 +1,24 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isExpectedUnauthenticatedError } from "@/lib/supabase/auth-errors";
 
-export async function getAuthenticatedUser() {
+export const getAuthenticatedUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user) {
+  if (error && !isExpectedUnauthenticatedError(error)) {
+    throw new Error(`No se pudo validar la sesión: ${error.message}`);
+  }
+  if (!user) {
     return null;
   }
 
   return user;
-}
+});
 
 export async function requireAuthenticatedUser() {
   const user = await getAuthenticatedUser();

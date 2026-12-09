@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 export async function getStoreConfigurationData(storeId: string) {
@@ -11,7 +12,7 @@ export async function getStoreConfigurationData(storeId: string) {
   return { categories: data };
 }
 
-export async function getStoreManagementData(storeId: string) {
+export const getStoreManagementData = cache(async (storeId: string) => {
   const supabase = await createClient();
   const [categoriesResult, productsResult] = await Promise.all([
     supabase.from("categories").select("*").eq("store_id", storeId).order("sort_order"),
@@ -39,4 +40,4 @@ export async function getStoreManagementData(storeId: string) {
     images: imagesResult.data,
     assignments: assignmentsResult.data,
   };
-}
+});

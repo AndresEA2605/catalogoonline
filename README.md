@@ -23,6 +23,6 @@ La migración `0005_supabase_storage.sql` crea el bucket público `catalogo-medi
 
 ## Despliegue
 
-El único destino de despliegue documentado es Vercel. Importa el repositorio en Vercel y deja el framework en Next.js y el comando de compilación en `npm run build`. Configura `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL` y `NEXT_PUBLIC_VERCEL_APP_URL` en las variables de entorno de Vercel para Production, Preview y Development según corresponda. Los enlaces públicos de las tiendas usan `https://catalogoonline.vercel.app/catalog/<slug>`; si cambia el dominio estable del proyecto, actualiza `NEXT_PUBLIC_VERCEL_APP_URL`.
+El único destino de despliegue documentado es Vercel. Importa este repositorio en el proyecto de Vercel, conecta la rama de producción y deja el framework en Next.js con el comando de compilación `npm run build`. Configura `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `NEXT_PUBLIC_APP_URL` en las variables de entorno de Vercel para Production, Preview y Development según corresponda. Los enlaces publicados usan rutas relativas (`/catalog/<slug>`) en el mismo dominio donde se sirve la aplicación, así que funcionan también si cambia el dominio de Vercel.
 
 Supabase gestiona autenticación por correo, base de datos y archivos. `NEXT_PUBLIC_ROOT_DOMAIN` solo se necesita si también configuras un dominio propio con DNS wildcard (`*.tu-dominio`) en Vercel.

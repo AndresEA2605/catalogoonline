@@ -5,7 +5,6 @@ import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, ImagePlus, Monitor, Smartphone, Store as StoreIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { VERCEL_APP_HOST } from "@/lib/domain";
 import type { Category, PurchaseLink, Store } from "@/types";
 
 interface CatalogProductPreviewProps {
@@ -64,7 +63,7 @@ export function CatalogProductPreview({
 
       <div className={`mx-auto w-full overflow-hidden bg-muted/30 ${device === "mobile" ? "max-w-[390px] border-x border-border/70 shadow-xl" : ""}`}>
         <div className="flex min-h-9 items-center justify-between gap-3 border-b border-border/70 bg-background px-4 text-xs text-muted-foreground">
-          <span className="truncate">{VERCEL_APP_HOST}/catalog/{store.slug}/producto</span>
+          <span className="truncate">tu-dominio-de-vercel/catalog/{store.slug}/producto</span>
           <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 font-medium text-primary">Vista previa</span>
         </div>
 
