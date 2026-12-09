@@ -22,7 +22,7 @@ export function StoreSocialFields({
           placeholder="@tu_tienda"
           autoComplete="username"
         />
-        <span className="text-xs font-normal text-muted-foreground">Solo el usuario; aparecerá en todas las publicaciones.</span>
+        <span className="text-xs font-normal text-muted-foreground">Escribe tu nombre de usuario; aparecerá en las fichas de tus productos.</span>
       </label>
       <label className="grid gap-1.5 text-sm font-medium">
         <span className="inline-flex items-center gap-2">

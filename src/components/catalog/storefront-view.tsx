@@ -70,7 +70,7 @@ export function StorefrontView({
       style={{ ...themeStyle, backgroundColor: activeDesign.background_color ?? undefined }}
     >
       {store.cover_url ? (
-        <div className="relative h-40 overflow-hidden bg-muted sm:h-56 lg:h-64">
+        <div className="relative h-[28vw] min-h-24 max-h-40 overflow-hidden bg-muted sm:h-56 sm:max-h-none lg:h-64">
           <div className="absolute inset-0 bg-cover" style={{ backgroundImage: `url("${store.cover_url}")`, backgroundPosition: `${activeDesign.cover_position_x}% ${activeDesign.cover_position_y}%` }} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
           {editor ? (
@@ -93,7 +93,7 @@ export function StorefrontView({
         ) : null}
 
         <header className={`flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between ${store.cover_url ? "rounded-2xl border border-border/70 bg-card p-5 shadow-lg sm:p-7" : ""}`}>
-          <div className="flex min-w-0 items-center gap-4">
+          <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
             <div className="group/logo relative shrink-0">
               {store.logo_url ? (
                 <Image src={store.logo_url} alt="" width={80} height={80} unoptimized className="size-12 rounded-2xl border border-border/70 bg-background object-cover shadow-sm sm:size-20" />
@@ -140,7 +140,7 @@ export function StorefrontView({
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
-              aria-label={isPrivatePreview ? `Abrir vista previa de ${store.name}` : `Abrir catálogo de ${store.name} en Vercel`}
+              aria-label={isPrivatePreview ? `Abrir vista previa de ${store.name}` : `Abrir catálogo de ${store.name}`}
             >
               <span className="truncate">
                 {isPrivatePreview ? "Vista previa privada" : `/catalog/${tenant}`}
@@ -162,13 +162,14 @@ export function StorefrontView({
               type="search"
               placeholder="Buscar productos..."
               aria-label="Buscar productos"
-              readOnly={Boolean(editor)}
-              className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-base shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40 md:text-sm"
+              disabled={Boolean(editor)}
+              title={editor ? "La búsqueda está disponible en el catálogo publicado." : undefined}
+              className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-base shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-60 md:text-sm"
             />
           </label>
           {filters.category ? <input type="hidden" name="category" value={filters.category} /> : null}
           {previewMode ? <input type="hidden" name="preview" value="1" /> : null}
-          <button type={editor ? "button" : "submit"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">
+          <button type={editor ? "button" : "submit"} disabled={Boolean(editor)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60">
             <Search className="size-4 sm:hidden" aria-hidden="true" />
             <span>Buscar</span>
           </button>
@@ -210,19 +211,20 @@ export function StorefrontView({
         ) : null}
 
         <section aria-label="Productos" className="mt-9 sm:mt-12">
-          <div className="mb-5 flex items-end justify-between gap-4">
-            <div>
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" style={subtitleStyle}>Explora la selección</p>
               <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl" style={headingStyle}>Productos</h2>
             </div>
-            <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
-              <p className="text-sm text-muted-foreground">{products.length} {products.length === 1 ? "producto" : "productos"}</p>
+            <div className="flex items-start justify-between gap-3 sm:items-center sm:justify-end">
+              <p className="shrink-0 text-sm text-muted-foreground">{products.length} {products.length === 1 ? "producto" : "productos"}</p>
               <ShareLinkButton
                 title={`Catálogo de ${store.name}`}
                 text={`Mira el catálogo completo de ${store.name}.`}
                 path={editor ? `/catalog/${tenant}` : undefined}
                 disabled={Boolean((editor && !store.is_published) || previewMode)}
                 disabledMessage="Publica el catálogo para compartirlo."
+                className="whitespace-nowrap"
               >
                 Compartir productos
               </ShareLinkButton>
@@ -230,7 +232,7 @@ export function StorefrontView({
           </div>
           {products.length || editor ? (
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((product) => {
+              {products.map((product, index) => {
                 const images = productImages
                   .filter((item) => item.product_id === product.id)
                   .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
@@ -283,6 +285,7 @@ export function StorefrontView({
                       images={images}
                       productName={product.name}
                       href={`/catalog/${tenant}/producto/${product.slug}${previewMode ? "?preview=1" : ""}`}
+                      eager={index === 0}
                     />
                     <Link href={`/catalog/${tenant}/producto/${product.slug}${previewMode ? "?preview=1" : ""}`} className="block">
                       {details}

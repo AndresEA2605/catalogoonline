@@ -4,16 +4,10 @@ import { randomUUID } from "node:crypto";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwnedStore } from "@/modules/stores/service";
-import { MEDIA_BUCKET } from "@/modules/media/constants";
+import { IMAGE_TYPES, MEDIA_BUCKET } from "@/modules/media/constants";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-};
 
 export async function createSignedImageUpload(input: {
   storeId: string;

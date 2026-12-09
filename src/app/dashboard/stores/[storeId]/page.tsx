@@ -79,7 +79,7 @@ async function StoreAdminContent({ params }: StorePageProps) {
             <ActionFeedbackForm
               action={toggleStorePublished}
               successMessage={store.is_published ? "Tienda despublicada." : "Tienda publicada."}
-              errorMessage="No se pudo actualizar la publicación de la tienda."
+              errorMessage="No se pudo actualizar el estado de publicación de la tienda."
             >
               <input type="hidden" name="storeId" value={store.id} />
               <Button type="submit" className="w-full" variant={store.is_published ? "outline" : "default"}>

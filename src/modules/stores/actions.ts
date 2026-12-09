@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { ensureUserProfile } from "@/modules/profiles/service";
 import { requireOwnedStore } from "@/modules/stores/service";
-import { MEDIA_BUCKET } from "@/modules/media/constants";
+import { mediaUrlForStorageKey } from "@/modules/media/urls";
 import { RESERVED_STORE_SLUGS, slugify, storeDesignSchema, storeSchema } from "@/modules/stores/schemas";
 
 function readStoreInput(formData: FormData) {
@@ -128,14 +128,15 @@ export async function saveStoreImage(formData: FormData) {
   if (kind !== "logo" && kind !== "cover") {
     throw new Error("El tipo de imagen de tienda no es válido.");
   }
-  if (!storageKey.startsWith(`${user.id}/${storeId}/store-${kind}/`)) {
+  const expectedPrefix = `${user.id}/${storeId}/store-${kind}/`;
+  if (!storageKey.startsWith(expectedPrefix)) {
     throw new Error("La imagen no pertenece a esta tienda.");
   }
+  const mediaUrl = mediaUrlForStorageKey(storageKey);
   const supabase = await createClient();
-  const { data: publicUrl } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(storageKey);
   const { error } = await supabase
     .from("stores")
-    .update(kind === "logo" ? { logo_url: publicUrl.publicUrl } : { cover_url: publicUrl.publicUrl })
+    .update(kind === "logo" ? { logo_url: mediaUrl } : { cover_url: mediaUrl })
     .eq("id", store.id)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo guardar la imagen de tienda: ${error.message}`);

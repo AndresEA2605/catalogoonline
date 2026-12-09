@@ -31,9 +31,19 @@ export async function requireAuthenticatedUser() {
 }
 
 export function sanitizeRedirectPath(nextPath: string | null | undefined): string {
-  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+  if (
+    !nextPath ||
+    !nextPath.startsWith("/") ||
+    nextPath.startsWith("//") ||
+    nextPath.includes("\\")
+  ) {
     return "/dashboard";
   }
 
-  return nextPath;
+  const redirectUrl = new URL(nextPath, "https://catalogo.invalid");
+  if (redirectUrl.origin !== "https://catalogo.invalid") {
+    return "/dashboard";
+  }
+
+  return `${redirectUrl.pathname}${redirectUrl.search}${redirectUrl.hash}`;
 }

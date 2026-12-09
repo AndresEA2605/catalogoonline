@@ -14,11 +14,13 @@ export function ProductImageCarousel({
   images,
   productName,
   href,
+  eager = false,
   sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
 }: {
   images: CarouselImage[];
   productName: string;
   href?: string;
+  eager?: boolean;
   sizes?: string;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -37,6 +39,7 @@ export function ProductImageCarousel({
           alt={activeImage.alt_text ?? productName}
           fill
           sizes={sizes}
+          loading={eager ? "eager" : undefined}
           unoptimized
           className="object-cover transition-transform duration-300 group-hover/carousel:scale-[1.03]"
         />

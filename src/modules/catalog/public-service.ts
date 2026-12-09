@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getMediaUrl } from "@/modules/media/urls";
 
 export const getPublicStore = cache(async (tenant: string) => {
   const supabase = await createClient();
@@ -10,7 +11,13 @@ export const getPublicStore = cache(async (tenant: string) => {
     .eq("is_published", true)
     .maybeSingle();
   if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
-  return data;
+  return data
+    ? {
+        ...data,
+        logo_url: getMediaUrl(data.logo_url),
+        cover_url: getMediaUrl(data.cover_url),
+      }
+    : null;
 });
 
 export async function getPublicCategories(storeId: string) {
@@ -72,7 +79,10 @@ export async function getPublicProductImages(productIds: string[]) {
     .order("is_primary", { ascending: false })
     .order("sort_order");
   if (error) throw new Error(`No se pudieron cargar las imágenes: ${error.message}`);
-  return data;
+  return data.map((image) => ({
+    ...image,
+    url: getMediaUrl(image.url) ?? "",
+  }));
 }
 
 export const getPublicProduct = cache(async (storeId: string, slug: string) => {
@@ -98,5 +108,12 @@ export const getPublicProduct = cache(async (storeId: string, slug: string) => {
     ? await supabase.from("categories").select("id, name, slug").in("id", categoryIds)
     : { data: [], error: null };
   if (categoriesError) throw new Error(`No se pudieron cargar las categorías: ${categoriesError.message}`);
-  return { ...data, images: imagesResult.data, categories };
+  return {
+    ...data,
+    images: imagesResult.data.map((image) => ({
+      ...image,
+      url: getMediaUrl(image.url) ?? "",
+    })),
+    categories,
+  };
 });

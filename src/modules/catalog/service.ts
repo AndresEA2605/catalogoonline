@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getMediaUrl } from "@/modules/media/urls";
 
 export async function getStoreConfigurationData(storeId: string) {
   const supabase = await createClient();
@@ -37,7 +38,10 @@ export const getStoreManagementData = cache(async (storeId: string) => {
   return {
     categories: categoriesResult.data,
     products: productsResult.data,
-    images: imagesResult.data,
+    images: imagesResult.data.map((image) => ({
+      ...image,
+      url: getMediaUrl(image.url) ?? "",
+    })),
     assignments: assignmentsResult.data,
   };
 });

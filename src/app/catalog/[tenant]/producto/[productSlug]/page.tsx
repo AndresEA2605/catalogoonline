@@ -135,6 +135,7 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
               images={product.images.slice(0, MAX_PRODUCT_IMAGES)}
               productName={product.name}
               sizes="(max-width: 1280px) 100vw, 55vw"
+              eager
             />
           </section>
 

@@ -19,7 +19,7 @@
 3. Aplica las migraciones incluidas en `supabase/migrations/` al proyecto Supabase.
 4. Ejecuta `npm run dev`.
 
-La migración `0005_supabase_storage.sql` crea el bucket público `catalogo-media`, limita los archivos a 5 MB y a formatos de imagen permitidos, y autoriza cargas firmadas únicamente para las tiendas y productos propiedad del usuario autenticado. Las imágenes del catálogo son públicas para que los visitantes puedan verlas; las cargas siguen protegidas por políticas RLS.
+La migración `0005_supabase_storage.sql` crea el bucket `catalogo-media`, limita los archivos a 5 MB y a formatos de imagen permitidos, y autoriza cargas firmadas únicamente para las tiendas y productos propiedad del usuario autenticado. Aplica `0008_private_catalog_media.sql` en Supabase antes de desplegar esta versión: vuelve privado el bucket y convierte las URL almacenadas. Cada descarga pasa por `/api/media/`, donde RLS permite al propietario ver sus borradores y a visitantes anónimos solo las imágenes de tiendas y productos publicados.
 
 ## Despliegue
 

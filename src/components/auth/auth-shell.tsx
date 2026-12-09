@@ -46,7 +46,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
             <div className="grid gap-3 pt-2">
               <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4">
                 <ImageIcon className="size-5 shrink-0" aria-hidden="true" />
-                <span className="text-sm font-medium">Fotos y publicaciones en un solo lugar</span>
+                <span className="text-sm font-medium">Productos y fotos en un solo lugar</span>
               </div>
               <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4">
                 <Link2 className="size-5 shrink-0" aria-hidden="true" />

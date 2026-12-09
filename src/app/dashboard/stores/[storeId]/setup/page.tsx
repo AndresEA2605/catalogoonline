@@ -55,7 +55,7 @@ async function StoreSetupContent({ params }: SetupPageProps) {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Ya casi está</p>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Dale forma a tu catálogo</h1>
         <p className="max-w-2xl leading-6 text-muted-foreground">
-          Diseña la publicación que verán tus clientes en <span className="font-medium text-foreground">{store.name}</span>.
+          Diseña el catálogo que verán tus clientes en <span className="font-medium text-foreground">{store.name}</span>.
         </p>
       </header>
 
@@ -72,18 +72,22 @@ async function StoreSetupContent({ params }: SetupPageProps) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Images className="size-5" /> Publicación del catálogo</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Images className="size-5" /> Productos del catálogo</CardTitle>
             <CardDescription>
-              Escribe el texto, agrega todas las fotos que quieras y revisa cómo se verá antes de continuar.
+              Agrega productos y fotos, y revisa cómo se verá tu catálogo antes de continuar.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-medium">{data.products.length ? `${data.products.length} publicación(es) guardada(s)` : "Tu catálogo todavía no tiene publicaciones"}</p>
+              <p className="font-medium">
+                {data.products.length
+                  ? `${data.products.length} ${data.products.length === 1 ? "producto guardado" : "productos guardados"}`
+                  : "Tu catálogo todavía no tiene productos"}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {data.products.length
-                  ? `${data.images.length} foto(s) en tu catálogo. Puedes volver a editar el texto y las imágenes.`
-                  : "Abre el editor para escribir el texto y agregar fotos a tu primera publicación."}
+                  ? `${data.images.length} ${data.images.length === 1 ? "foto" : "fotos"} en tu catálogo. Puedes editar tus productos y sus imágenes.`
+                  : "Abre el editor para crear tu primer producto y agregarle fotos."}
               </p>
             </div>
             <Link href={`/dashboard/stores/${store.id}/setup/catalog`} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:w-auto">

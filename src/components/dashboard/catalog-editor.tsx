@@ -276,7 +276,7 @@ function StoreSocialSettingsPanel({ store, onClose, onRefresh }: { store: Store;
   }
 
   return (
-    <EditorDialog title="Canales de compra" description="Configúralos una sola vez; se mostrarán en todas las publicaciones." onClose={onClose}>
+    <EditorDialog title="Canales de compra" description="Configúralos una sola vez; se mostrarán en las fichas de tus productos." onClose={onClose}>
       <form onSubmit={saveSocialSettings} className="space-y-5">
         <input type="hidden" name="storeId" value={store.id} />
         <input type="hidden" name="name" value={store.name} />
@@ -441,7 +441,7 @@ function ProductEditorPanel({
             <Input name="name" defaultValue={product?.name ?? ""} required maxLength={120} placeholder="Ej. Bolso tejido a mano" autoFocus={!product} />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
-            Texto de la publicación
+            Descripción del producto
             <textarea name="description" defaultValue={product?.description ?? ""} maxLength={5000} rows={4} placeholder="Cuenta qué hace especial este producto..." className="min-h-28 resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-base shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40 md:text-sm" />
           </label>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
@@ -505,7 +505,7 @@ function ProductEditorPanel({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button type="submit" disabled={busy} className="w-full sm:w-auto">
               {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
-              {busy ? "Guardando..." : product || activeProductId ? "Guardar cambios" : "Crear publicación"}
+              {busy ? "Guardando..." : product || activeProductId ? "Guardar cambios" : "Crear producto"}
             </Button>
             {previews.length ? <span className="text-xs text-muted-foreground">{previews.length} fotos seleccionadas</span> : null}
           </div>
@@ -561,14 +561,14 @@ function ProductEditorPanel({
                     </div>
                   ))}
                 </div>
-              ) : <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">Todavía no hay fotos. Sube algunas para completar la publicación.</p>}
+              ) : <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">Todavía no hay fotos. Sube algunas para completar la ficha del producto.</p>}
             </section>
 
             <section className="space-y-3 border-t border-border/70 pt-5">
               <div className="rounded-2xl border border-border/70 bg-muted/20 p-4">
                 <h3 className="font-semibold">Compra por tus redes</h3>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Configura WhatsApp o Instagram una sola vez. Los botones aparecerán automáticamente en todas las publicaciones.
+                  Configura WhatsApp o Instagram una sola vez. Los botones aparecerán automáticamente en las fichas de tus productos.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {store.whatsapp_number ? <span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">WhatsApp configurado</span> : null}

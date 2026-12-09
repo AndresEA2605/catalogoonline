@@ -52,7 +52,7 @@ async function OnboardingContent() {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Personaliza tu espacio</p>
           <CardTitle className="text-2xl font-semibold tracking-tight sm:text-3xl">Empecemos con tu negocio</CardTitle>
           <CardDescription className="max-w-2xl leading-6">
-            Cuéntanos cómo se llama y qué ofreces. Después podrás agregar imágenes y publicaciones para tu catálogo.
+            Cuéntanos cómo se llama y qué ofreces. Después podrás agregar imágenes y productos a tu catálogo.
           </CardDescription>
         </CardHeader>
         <CardContent>

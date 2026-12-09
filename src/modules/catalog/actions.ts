@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { categorySchema, productSchema, purchaseLinkSchema, slugFromName } from "@/modules/catalog/schemas";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
-import { MEDIA_BUCKET } from "@/modules/media/constants";
+import { mediaUrlForStorageKey } from "@/modules/media/urls";
 import { requireOwnedStore } from "@/modules/stores/service";
 
 function parseOrThrow<T>(schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false; error: { issues: Array<{ message: string }> } } }, input: unknown): T {
@@ -266,7 +266,8 @@ export async function saveProductImage(formData: FormData) {
   const productId = field(formData, "productId");
   const storageKey = field(formData, "storageKey");
   await requireOwnedStore(storeId, user.id);
-  if (!storageKey.startsWith(`${user.id}/${storeId}/products/${productId}/`)) {
+  const expectedPrefix = `${user.id}/${storeId}/products/${productId}/`;
+  if (!storageKey.startsWith(expectedPrefix)) {
     throw new Error("La imagen no pertenece a este producto.");
   }
   const supabase = await createClient();
@@ -278,7 +279,7 @@ export async function saveProductImage(formData: FormData) {
     .maybeSingle();
   if (productError) throw new Error(`No se pudo validar el producto: ${productError.message}`);
   if (!product) throw new Error("El producto no pertenece a esta tienda.");
-  const { data: publicUrl } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(storageKey);
+  const mediaUrl = mediaUrlForStorageKey(storageKey);
   const { data: currentImages, error: imagesError } = await supabase
     .from("product_images")
     .select("id")
@@ -290,7 +291,7 @@ export async function saveProductImage(formData: FormData) {
   const { error } = await supabase.from("product_images").insert({
     product_id: productId,
     storage_key: storageKey,
-    url: publicUrl.publicUrl,
+    url: mediaUrl,
     alt_text: field(formData, "altText").trim() || null,
     sort_order: currentImages.length,
     is_primary: currentImages.length === 0,

@@ -317,7 +317,7 @@ export function StoreDesignPanel({
         <section className="space-y-3 border-t border-border/70 pt-5">
           <div>
             <h3 className="font-semibold">Títulos</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Nombre de la tienda y títulos de secciones/productos.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Nombre de la tienda y títulos de las secciones y los productos.</p>
           </div>
           <FontField
             label="Tipografía de títulos"
@@ -335,7 +335,7 @@ export function StoreDesignPanel({
         <section className="space-y-3 border-t border-border/70 pt-5">
           <div>
             <h3 className="font-semibold">Subtítulos y descripciones</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Descripciones del negocio y productos, precios y textos secundarios.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Descripciones del negocio y de los productos, precios y otros textos secundarios.</p>
           </div>
           <FontField
             label="Tipografía de subtítulos"

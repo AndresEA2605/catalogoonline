@@ -18,7 +18,7 @@ export default function HomePage() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6">
           <Link
             href="/"
             className="inline-flex items-center gap-3 text-base font-semibold tracking-tight text-foreground"
@@ -34,12 +34,16 @@ export default function HomePage() {
             <Link
               href="/login"
               aria-label="Iniciar sesión"
-              className={buttonVariants({ variant: "ghost", size: "default", className: "gap-2 px-2.5 sm:px-4" })}
+              className={buttonVariants({
+                variant: "ghost",
+                size: "icon",
+                className: "sm:h-10 sm:w-auto sm:gap-2 sm:px-4",
+              })}
             >
               <LogIn className="size-4 sm:hidden" aria-hidden="true" />
               <span className="hidden sm:inline">Iniciar sesión</span>
             </Link>
-            <Link href="/register" className={buttonVariants({ size: "default" })}>
+            <Link href="/register" className={buttonVariants({ size: "sm", className: "sm:h-10" })}>
               <span className="sm:hidden">Crear</span>
               <span className="hidden sm:inline">Crear cuenta</span>
             </Link>

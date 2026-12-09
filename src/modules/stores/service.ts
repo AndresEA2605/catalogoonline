@@ -1,6 +1,15 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getMediaUrl } from "@/modules/media/urls";
 import type { Store } from "@/types";
+
+function withMediaUrls(store: Store): Store {
+  return {
+    ...store,
+    logo_url: getMediaUrl(store.logo_url),
+    cover_url: getMediaUrl(store.cover_url),
+  };
+}
 
 export async function getUserStores(ownerId: string): Promise<Store[]> {
   const supabase = await createClient();
@@ -11,7 +20,7 @@ export async function getUserStores(ownerId: string): Promise<Store[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(`No se pudieron cargar las tiendas: ${error.message}`);
-  return data;
+  return data.map(withMediaUrls);
 }
 
 export const getOwnedStore = cache(async (storeId: string, ownerId: string) => {
@@ -24,7 +33,7 @@ export const getOwnedStore = cache(async (storeId: string, ownerId: string) => {
     .maybeSingle();
 
   if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
-  return data;
+  return data ? withMediaUrls(data) : null;
 });
 
 export const getOwnedStoreBySlug = cache(async (slug: string, ownerId: string): Promise<Store | null> => {
@@ -37,7 +46,7 @@ export const getOwnedStoreBySlug = cache(async (slug: string, ownerId: string): 
     .maybeSingle();
 
   if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
-  return data;
+  return data ? withMediaUrls(data) : null;
 });
 
 export async function requireOwnedStore(storeId: string, ownerId: string) {
