@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, ImagePlus, LoaderCircle, Plus, Star, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, LoaderCircle, Palette, Plus, Star, Trash2, X } from "lucide-react";
 import { StorefrontView } from "@/components/catalog/storefront-view";
 import { ImageUpload } from "@/components/dashboard/image-upload";
+import { ImageDropzone } from "@/components/dashboard/image-dropzone";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
@@ -21,9 +22,12 @@ import {
   updateProduct,
   updateProductImage,
 } from "@/modules/catalog/actions";
+import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import { uploadImageFiles } from "@/modules/media/client-upload";
 import { updateStore } from "@/modules/stores/actions";
+import { DEFAULT_STORE_PALETTE, getStoreDesign, type StoreDesign } from "@/modules/stores/design";
 import { StoreAssets } from "@/components/dashboard/store-assets";
+import { StoreDesignPanel } from "@/components/dashboard/store-design-panel";
 import { StoreSocialFields } from "@/components/dashboard/store-social-fields";
 import { ConfirmSubmitButton } from "@/components/dashboard/confirm-submit-button";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
@@ -40,6 +44,7 @@ interface CatalogEditorProps {
 
 type Panel =
   | { kind: "store" }
+  | { kind: "design" }
   | { kind: "social" }
   | { kind: "categories" }
   | { kind: "product"; productId: string | null };
@@ -90,47 +95,84 @@ function EditorDialog({
 export function CatalogEditor({ store, products, images, categories, assignments }: CatalogEditorProps) {
   const router = useRouter();
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [designPreview, setDesignPreview] = useState<StoreDesign | null>(null);
   const product = panel?.kind === "product" && panel.productId
     ? products.find((item) => item.id === panel.productId) ?? null
     : null;
+  const editorBackground = (designPreview ?? getStoreDesign(store)).background_color
+    ?? DEFAULT_STORE_PALETTE.background_color;
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm sm:px-5">
-        <Link href={`/dashboard/stores/${store.id}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Volver al panel
-        </Link>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
-          <p className="truncate text-sm font-semibold">Editor visual <span className="font-normal text-muted-foreground">· {store.name}</span></p>
-        </div>
-        {store.is_published ? (
-          <Link href={`/catalog/${store.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted sm:text-sm">
-            Ver catálogo <ArrowUpRight className="size-3.5" aria-hidden="true" />
+    <div
+      className="min-h-svh bg-background px-4 py-7 sm:px-6 sm:py-10"
+      style={{ backgroundColor: editorBackground }}
+    >
+      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm sm:px-5">
+          <Link href={`/dashboard/stores/${store.id}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Volver al panel
           </Link>
-        ) : (
-          <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">Vista previa · borrador</span>
-        )}
-      </header>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
+            <p className="truncate text-sm font-semibold">Editor visual <span className="font-normal text-muted-foreground">· {store.name}</span></p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setPanel({ kind: "design" })}>
+              <Palette className="size-4" aria-hidden="true" />
+              Diseño
+            </Button>
+            {store.is_published ? (
+              <Link href={`/catalog/${store.slug}`} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted sm:text-sm">
+                Ver catálogo <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : (
+              <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">Vista previa · borrador</span>
+            )}
+          </div>
+        </header>
 
-      <StorefrontView
-        store={store}
-        tenant={store.slug}
-        categories={categories}
-        products={products}
-        productImages={images}
-        editor={{
-          onEditStore: () => setPanel({ kind: "store" }),
-          onEditCover: () => setPanel({ kind: "store" }),
-          onEditCategories: () => setPanel({ kind: "categories" }),
-          onEditProduct: (productId) => setPanel({ kind: "product", productId }),
-          onCreateProduct: () => setPanel({ kind: "product", productId: null }),
-        }}
-      />
+        <StorefrontView
+          store={store}
+          tenant={store.slug}
+          categories={categories}
+          products={products}
+          productImages={images}
+          design={designPreview ?? undefined}
+          editor={{
+            onEditStore: () => setPanel({ kind: "store" }),
+            onEditCover: () => setPanel({ kind: "store" }),
+            onEditDesign: () => setPanel({ kind: "design" }),
+            onEditCategories: () => setPanel({ kind: "categories" }),
+            onEditProduct: (productId) => setPanel({ kind: "product", productId }),
+            onCreateProduct: () => setPanel({ kind: "product", productId: null }),
+          }}
+        />
+      </div>
 
       {panel?.kind === "store" ? (
         <StoreEditorPanel store={store} onClose={() => setPanel(null)} onRefresh={() => router.refresh()} />
+      ) : null}
+      {panel?.kind === "design" ? (
+        <EditorDialog
+          title="Diseño del catálogo"
+          description="Personaliza la portada, el fondo y el estilo del texto. Los cambios se previsualizan mientras editas."
+          onClose={() => {
+            setPanel(null);
+            setDesignPreview(null);
+          }}
+        >
+          <StoreDesignPanel
+            store={store}
+            initialDesign={getStoreDesign(store)}
+            onPreviewChange={setDesignPreview}
+            onSaved={() => router.refresh()}
+            onClose={() => {
+              setPanel(null);
+              setDesignPreview(null);
+            }}
+          />
+        </EditorDialog>
       ) : null}
       {panel?.kind === "social" ? (
         <StoreSocialSettingsPanel store={store} onClose={() => setPanel(null)} onRefresh={() => router.refresh()} />
@@ -308,7 +350,6 @@ function ProductEditorPanel({
   onProductCreated: (productId: string) => void;
 }) {
   const router = useRouter();
-  const photoInput = useRef<HTMLInputElement>(null);
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Array<{ file: File; url: string }>>([]);
   const [busy, setBusy] = useState(false);
@@ -329,7 +370,6 @@ function ProductEditorPanel({
     previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
     previewUrls.current = [];
     setPreviews([]);
-    if (photoInput.current) photoInput.current.value = "";
   }
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
@@ -337,7 +377,7 @@ function ProductEditorPanel({
     setBusy(true);
     const formData = new FormData(event.currentTarget);
     formData.set("storeId", store.id);
-    const selectedFiles = Array.from(photoInput.current?.files ?? []);
+    const selectedFiles = previews.map(({ file }) => file);
     let newProductId: string | null = null;
     try {
       if (activeProductId) {
@@ -356,8 +396,11 @@ function ProductEditorPanel({
         }
       }
       if (!newProductId) onRefresh();
-    } catch {
-      notify("error", "No se pudo guardar el producto. Revisa los datos e inténtalo nuevamente.");
+    } catch (error) {
+      notify(
+        "error",
+        error instanceof Error ? error.message : "No se pudo guardar el producto."
+      );
     } finally {
       if (newProductId) {
         onProductCreated(newProductId);
@@ -443,12 +486,14 @@ function ProductEditorPanel({
 
           {product || activeProductId ? null : (
             <div className="space-y-3 rounded-2xl border border-dashed border-border bg-muted/20 p-4">
-              <label className="grid cursor-pointer place-items-center gap-1 rounded-xl border border-border/70 bg-background px-4 py-5 text-center transition-colors hover:border-primary/40">
-                <ImagePlus className="size-5 text-primary" aria-hidden="true" />
-                <span className="text-sm font-semibold">Elegir fotos</span>
-                <span className="text-xs text-muted-foreground">Puedes seleccionar varias</span>
-                <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => selectPhotos(Array.from(event.currentTarget.files ?? []))} className="sr-only" />
-              </label>
+              <ImageDropzone
+                label="Elegir fotos del producto"
+                hint={`Arrastra y suelta hasta ${MAX_PRODUCT_IMAGES} fotos o haz clic para elegir.`}
+                multiple
+                maxFiles={MAX_PRODUCT_IMAGES}
+                disabled={busy}
+                onFilesSelected={selectPhotos}
+              />
               {previews.length ? (
                 <div className="grid grid-cols-3 gap-2">
                   {previews.map(({ file, url }) => <Image key={url} src={url} alt={file.name} width={160} height={120} unoptimized className="aspect-[4/3] w-full rounded-lg object-cover" />)}
@@ -471,9 +516,17 @@ function ProductEditorPanel({
             <section className="space-y-3 border-t border-border/70 pt-5">
               <div>
                 <h3 className="font-semibold">Fotos del producto</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Selecciona varias imágenes; elige una como portada y ajusta el orden.</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {sortedImages.length} de {MAX_PRODUCT_IMAGES} fotos. Puedes ordenarlas y elegir la portada.
+                </p>
               </div>
-              <ImageUpload storeId={store.id} productId={activeProductId} kind="product" multiple />
+              <ImageUpload
+                storeId={store.id}
+                productId={activeProductId}
+                kind="product"
+                multiple
+                maxFiles={Math.max(0, MAX_PRODUCT_IMAGES - sortedImages.length)}
+              />
               {sortedImages.length ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {sortedImages.map((image) => (

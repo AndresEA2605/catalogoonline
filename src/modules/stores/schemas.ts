@@ -50,7 +50,32 @@ export const storeSchema = z.object({
   whatsappNumber: whatsappNumberSchema,
 });
 
+const designColorSchema = z
+  .string()
+  .trim()
+  .transform((value) => value || null)
+  .refine((value) => value === null || /^#[0-9a-fA-F]{6}$/.test(value), "Elige un color válido.");
+
+export const storeDesignSchema = z.object({
+  coverPositionX: z.coerce.number().int().min(0).max(100),
+  coverPositionY: z.coerce.number().int().min(0).max(100),
+  backgroundColor: designColorSchema,
+  surfaceColor: designColorSchema,
+  bodyColor: designColorSchema,
+  headingColor: designColorSchema,
+  subtitleColor: designColorSchema,
+  mutedColor: designColorSchema,
+  mutedTextColor: designColorSchema,
+  primaryColor: designColorSchema,
+  primaryTextColor: designColorSchema,
+  accentColor: designColorSchema,
+  borderColor: designColorSchema,
+  headingFont: z.enum(["sans", "serif", "rounded", "mono"]),
+  subtitleFont: z.enum(["sans", "serif", "rounded", "mono"]),
+});
+
 export type StoreInput = z.infer<typeof storeSchema>;
+export type StoreDesignInput = z.infer<typeof storeDesignSchema>;
 
 export function slugify(value: string) {
   return value

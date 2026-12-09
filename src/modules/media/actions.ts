@@ -5,6 +5,7 @@ import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwnedStore } from "@/modules/stores/service";
 import { MEDIA_BUCKET } from "@/modules/media/constants";
+import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES: Record<string, string> = {
@@ -39,6 +40,14 @@ export async function createSignedImageUpload(input: {
       .maybeSingle();
     if (error) throw new Error(`No se pudo validar el producto: ${error.message}`);
     if (!product) throw new Error("El producto no pertenece a esta tienda.");
+    const { data: images, error: imagesError } = await supabase
+      .from("product_images")
+      .select("id")
+      .eq("product_id", product.id);
+    if (imagesError) throw new Error(`No se pudo validar el límite de imágenes: ${imagesError.message}`);
+    if (images.length >= MAX_PRODUCT_IMAGES) {
+      throw new Error(`Cada producto puede tener máximo ${MAX_PRODUCT_IMAGES} imágenes.`);
+    }
   }
   const extension = IMAGE_TYPES[input.contentType];
   const scope = kind === "product" ? `products/${input.productId}` : `store-${kind}`;

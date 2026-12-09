@@ -18,25 +18,25 @@ for insert
 to authenticated
 with check (
   bucket_id = 'catalogo-media'
-  and (storage.foldername(name))[1] = (select auth.uid()::text)
+  and (storage.foldername(objects.name))[1] = (select auth.uid()::text)
   and exists (
     select 1
     from public.stores s
-    where s.id::text = (storage.foldername(name))[2]
+    where s.id::text = (storage.foldername(objects.name))[2]
       and s.owner_id = (select auth.uid())
   )
   and (
     (
-      (storage.foldername(name))[3] = 'products'
+      (storage.foldername(objects.name))[3] = 'products'
       and exists (
         select 1
         from public.products p
         join public.stores s on s.id = p.store_id
-        where p.id::text = (storage.foldername(name))[4]
-          and s.id::text = (storage.foldername(name))[2]
+        where p.id::text = (storage.foldername(objects.name))[4]
+          and s.id::text = (storage.foldername(objects.name))[2]
           and s.owner_id = (select auth.uid())
       )
     )
-    or (storage.foldername(name))[3] in ('store-logo', 'store-cover')
+    or (storage.foldername(objects.name))[3] in ('store-logo', 'store-cover')
   )
 );

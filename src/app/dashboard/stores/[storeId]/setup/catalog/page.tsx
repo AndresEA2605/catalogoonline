@@ -24,16 +24,14 @@ async function CatalogEditorContent({ params }: CatalogEditorPageProps) {
   const data = await getStoreManagementData(store.id);
 
   return (
-    <main className="min-h-svh bg-muted/40 px-4 py-7 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-7xl">
-        <CatalogEditor
-          store={store}
-          products={data.products}
-          images={data.images}
-          categories={data.categories}
-          assignments={data.assignments}
-        />
-      </div>
+    <main className="min-h-svh">
+      <CatalogEditor
+        store={store}
+        products={data.products}
+        images={data.images}
+        categories={data.categories}
+        assignments={data.assignments}
+      />
     </main>
   );
 }

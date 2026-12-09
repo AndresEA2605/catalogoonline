@@ -3,14 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ImagePlus, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
+import { ProductImageCarousel } from "@/components/catalog/product-image-carousel";
 import { ROOT_DOMAIN } from "@/lib/domain";
+import { getStoreThemeStyle, STORE_FONTS, type StoreDesign } from "@/modules/stores/design";
+import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import type { Category, Product, ProductImage, Store } from "@/types";
 
 interface StorefrontEditorActions {
   onEditStore: () => void;
   onEditCover: () => void;
+  onEditDesign: () => void;
   onEditCategories: () => void;
   onEditProduct: (productId: string) => void;
   onCreateProduct: () => void;
@@ -25,6 +28,7 @@ interface StorefrontViewProps {
   filters?: { category?: string; q?: string };
   previewMode?: boolean;
   editor?: StorefrontEditorActions;
+  design?: StoreDesign;
 }
 
 export function StorefrontView({
@@ -36,7 +40,19 @@ export function StorefrontView({
   filters = {},
   previewMode = false,
   editor,
+  design,
 }: StorefrontViewProps) {
+  const activeDesign = design ?? store;
+  const headingStyle = {
+    color: activeDesign.heading_color ?? undefined,
+    fontFamily: STORE_FONTS[activeDesign.heading_font],
+  };
+  const subtitleStyle = {
+    color: activeDesign.subtitle_color ?? undefined,
+    fontFamily: STORE_FONTS[activeDesign.subtitle_font],
+  };
+  const themeStyle = getStoreThemeStyle(activeDesign);
+
   function getCatalogHref(extra: { category?: string } = {}) {
     const params = new URLSearchParams();
     if (extra.category) params.set("category", extra.category);
@@ -49,10 +65,13 @@ export function StorefrontView({
   const catalogHref = getCatalogHref();
 
   return (
-    <div className="min-h-svh bg-muted/40">
+    <div
+      className="min-h-svh bg-background text-foreground"
+      style={{ ...themeStyle, backgroundColor: activeDesign.background_color ?? undefined }}
+    >
       {store.cover_url ? (
         <div className="relative h-40 overflow-hidden bg-muted sm:h-56 lg:h-64">
-          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${store.cover_url}")` }} />
+          <div className="absolute inset-0 bg-cover" style={{ backgroundImage: `url("${store.cover_url}")`, backgroundPosition: `${activeDesign.cover_position_x}% ${activeDesign.cover_position_y}%` }} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
           {editor ? (
             <button type="button" onClick={editor.onEditCover} className="absolute right-4 top-4 inline-flex min-h-9 items-center gap-2 rounded-full border border-white/30 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-black/70">
@@ -90,9 +109,9 @@ export function StorefrontView({
               ) : null}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Catálogo digital</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" style={subtitleStyle}>Catálogo digital</p>
               <div className="mt-1 flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{store.name}</h1>
+                <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl" style={headingStyle}>{store.name}</h1>
                 {editor ? (
                   <button type="button" onClick={editor.onEditStore} aria-label="Editar nombre del negocio" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
                     <Pencil className="size-3.5" aria-hidden="true" />
@@ -101,7 +120,7 @@ export function StorefrontView({
               </div>
               {store.description ? (
                 <div className="mt-1 flex items-start gap-2">
-                  <p className="max-w-2xl text-sm leading-5 text-muted-foreground sm:text-base">{store.description}</p>
+                  <p className="max-w-2xl text-sm leading-5 text-muted-foreground sm:text-base" style={subtitleStyle}>{store.description}</p>
                   {editor ? (
                     <button type="button" onClick={editor.onEditStore} aria-label="Editar descripción del negocio" className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
                       <Pencil className="size-3" aria-hidden="true" />
@@ -115,7 +134,7 @@ export function StorefrontView({
               ) : null}
             </div>
           </div>
-          <div className="flex items-center justify-between gap-3 sm:justify-end">
+          <div className="flex items-center justify-end gap-3">
             {editor || previewMode ? (
               <Link
                 href={catalogHref}
@@ -132,7 +151,6 @@ export function StorefrontView({
                 {tenant}.{ROOT_DOMAIN}
               </p>
             )}
-            <ThemeToggle />
           </div>
         </header>
 
@@ -198,8 +216,8 @@ export function StorefrontView({
         <section aria-label="Productos" className="mt-9 sm:mt-12">
           <div className="mb-5 flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Explora la selección</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Productos</h2>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" style={subtitleStyle}>Explora la selección</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl" style={headingStyle}>Productos</h2>
             </div>
             <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
               <p className="text-sm text-muted-foreground">{products.length} {products.length === 1 ? "producto" : "productos"}</p>
@@ -217,11 +235,27 @@ export function StorefrontView({
           {products.length || editor ? (
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {products.map((product) => {
-                const image = productImages
+                const images = productImages
                   .filter((item) => item.product_id === product.id)
-                  .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0];
+                  .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
+                  .slice(0, MAX_PRODUCT_IMAGES);
+                const image = images[0];
                 const className = "group relative block w-full overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg";
-                const content = (
+                const details = (
+                  <div className="space-y-3 p-4 sm:p-5">
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="truncate font-semibold group-hover:text-primary" style={headingStyle}>{product.name}</h3>
+                      <p className="text-sm font-medium text-muted-foreground" style={subtitleStyle}>
+                        {product.price == null ? "Consultar precio" : new Intl.NumberFormat("es", { style: "currency", currency: product.currency || store.currency }).format(product.price)}
+                      </p>
+                    </div>
+                    {product.description ? <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground" style={subtitleStyle}>{product.description}</p> : null}
+                    <span className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
+                      Comprar <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                );
+                const editorContent = (
                   <>
                     <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                       {image ? (
@@ -240,30 +274,24 @@ export function StorefrontView({
                         </span>
                       ) : null}
                     </div>
-                    <div className="space-y-3 p-4 sm:p-5">
-                      <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <h3 className="truncate font-semibold group-hover:text-primary">{product.name}</h3>
-                        <p className="text-sm font-medium text-muted-foreground">
-                          {product.price == null ? "Consultar precio" : new Intl.NumberFormat("es", { style: "currency", currency: product.currency || store.currency }).format(product.price)}
-                        </p>
-                      </div>
-                      </div>
-                      {product.description ? <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground">{product.description}</p> : null}
-                      <span className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
-                        Comprar <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                      </span>
-                    </div>
+                    {details}
                   </>
                 );
                 return editor ? (
                   <button key={product.id} type="button" onClick={() => editor.onEditProduct(product.id)} aria-label={`Editar ${product.name}`} className={className}>
-                    {content}
+                    {editorContent}
                   </button>
                 ) : (
-                  <Link key={product.id} href={`/catalog/${tenant}/producto/${product.slug}${previewMode ? "?preview=1" : ""}`} className={className}>
-                    {content}
-                  </Link>
+                  <article key={product.id} className={className}>
+                    <ProductImageCarousel
+                      images={images}
+                      productName={product.name}
+                      href={`/catalog/${tenant}/producto/${product.slug}${previewMode ? "?preview=1" : ""}`}
+                    />
+                    <Link href={`/catalog/${tenant}/producto/${product.slug}${previewMode ? "?preview=1" : ""}`} className="block">
+                      {details}
+                    </Link>
+                  </article>
                 );
               })}
               {editor ? (

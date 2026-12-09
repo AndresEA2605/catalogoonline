@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Phone, Store as StoreIcon } from "lucide-react";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
+import { ProductImageCarousel } from "@/components/catalog/product-image-carousel";
 import { InstagramGlyph } from "@/components/catalog/instagram-glyph";
 import { getAuthenticatedUser } from "@/modules/auth/service";
 import { getPublicProduct, getPublicStore } from "@/modules/catalog/public-service";
 import { getStoreManagementData } from "@/modules/catalog/service";
+import { getStoreDesign, getStoreThemeStyle, STORE_FONTS } from "@/modules/stores/design";
+import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import { getOwnedStoreBySlug } from "@/modules/stores/service";
 import type { Category, Product, ProductImage, Store } from "@/types";
 
@@ -104,41 +105,37 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
   const instagramUrl = store.instagram_username
     ? `https://www.instagram.com/${store.instagram_username}/`
     : null;
+  const design = getStoreDesign(store);
+  const headingStyle = {
+    color: design.heading_color ?? undefined,
+    fontFamily: STORE_FONTS[design.heading_font],
+  };
+  const subtitleStyle = {
+    color: design.subtitle_color ?? undefined,
+    fontFamily: STORE_FONTS[design.subtitle_font],
+  };
 
   return (
-    <main className="min-h-svh bg-muted/40 px-4 py-6 sm:px-6 sm:py-10">
+    <main className="min-h-svh bg-background px-4 py-6 text-foreground sm:px-6 sm:py-10" style={getStoreThemeStyle(design)}>
       {previewMode ? (
-        <p className="mx-auto mb-4 max-w-7xl text-center text-xs font-medium text-muted-foreground">
+        <p className="mx-auto mb-4 max-w-7xl text-center text-xs font-medium text-muted-foreground" style={subtitleStyle}>
           Vista previa privada. Solo tú puedes verla hasta que publiques tu catálogo.
         </p>
       ) : null}
       <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <Link href={catalogHref} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="size-4" aria-hidden="true" />
             Volver al catálogo
           </Link>
-          <ThemeToggle />
         </div>
         <article className="mt-5 grid items-start gap-5 xl:grid-cols-[1.1fr_0.9fr] xl:gap-8">
-          <section aria-label="Fotos del producto" className="grid gap-3 sm:grid-cols-2">
-            {product.images.length ? (
-              product.images.map((image, index) => (
-                <Image
-                  key={image.id}
-                  src={image.url}
-                  alt={image.alt_text ?? product.name}
-                  width={1200}
-                  height={1200}
-                  unoptimized
-                  className={`w-full rounded-2xl border border-border/70 bg-card object-cover shadow-sm ${index === 0 ? "aspect-[4/3] sm:col-span-2" : "aspect-square"}`}
-                />
-              ))
-            ) : (
-              <div className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-border/70 bg-gradient-to-br from-primary/10 via-accent to-secondary text-primary sm:col-span-2">
-                <StoreIcon className="size-10 opacity-60" aria-hidden="true" />
-              </div>
-            )}
+          <section aria-label="Fotos del producto" className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+            <ProductImageCarousel
+              images={product.images.slice(0, MAX_PRODUCT_IMAGES)}
+              productName={product.name}
+              sizes="(max-width: 1280px) 100vw, 55vw"
+            />
           </section>
 
           <section className="xl:sticky xl:top-24">
@@ -147,12 +144,12 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
                 <StoreIcon className="size-3.5" aria-hidden="true" />
                 {store.name}
               </Link>
-              <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
-              <p className="mt-4 text-2xl font-semibold tracking-tight text-primary">
+                  <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl" style={headingStyle}>{product.name}</h1>
+                  <p className="mt-4 text-2xl font-semibold tracking-tight text-primary" style={subtitleStyle}>
                 {product.price == null ? "Consultar precio" : new Intl.NumberFormat("es", { style: "currency", currency: product.currency || store.currency }).format(product.price)}
               </p>
               {product.description ? (
-                <p className="mt-5 whitespace-pre-wrap border-t border-border/70 pt-5 text-sm leading-7 text-muted-foreground sm:text-base">
+                <p className="mt-5 whitespace-pre-wrap border-t border-border/70 pt-5 text-sm leading-7 text-muted-foreground sm:text-base" style={subtitleStyle}>
                   {product.description}
                 </p>
               ) : null}
@@ -179,13 +176,13 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
                 {whatsappUrl || instagramUrl ? (
                   <div className="space-y-3">
                     <div>
-                      <h2 className="font-semibold">Compra directamente con la tienda</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">Elige tu forma de contacto preferida.</p>
+                      <h2 className="font-semibold" style={headingStyle}>Compra directamente con la tienda</h2>
+                      <p className="mt-1 text-sm text-muted-foreground" style={subtitleStyle}>Elige tu forma de contacto preferida.</p>
                     </div>
                     {whatsappUrl ? (
-                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-4 py-3 transition-colors hover:border-emerald-500/50 hover:bg-emerald-500/5">
+                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-4 py-3 transition-colors hover:border-primary/50 hover:bg-primary/5">
                         <span className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                             <Phone className="size-5" aria-hidden="true" />
                           </span>
                           <span className="min-w-0">
@@ -197,9 +194,9 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
                       </a>
                     ) : null}
                     {instagramUrl ? (
-                      <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-4 py-3 transition-colors hover:border-pink-500/50 hover:bg-pink-500/5">
+                      <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-4 py-3 transition-colors hover:border-primary/50 hover:bg-primary/5">
                         <span className="flex min-w-0 items-center gap-3">
-                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 text-white">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                             <InstagramGlyph className="size-5" />
                           </span>
                           <span className="min-w-0">

@@ -6,7 +6,7 @@ import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { ensureUserProfile } from "@/modules/profiles/service";
 import { requireOwnedStore } from "@/modules/stores/service";
 import { MEDIA_BUCKET } from "@/modules/media/constants";
-import { RESERVED_STORE_SLUGS, slugify, storeSchema } from "@/modules/stores/schemas";
+import { RESERVED_STORE_SLUGS, slugify, storeDesignSchema, storeSchema } from "@/modules/stores/schemas";
 
 function readStoreInput(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
@@ -139,6 +139,60 @@ export async function saveStoreImage(formData: FormData) {
     .eq("id", store.id)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo guardar la imagen de tienda: ${error.message}`);
+  revalidatePath(`/dashboard/stores/${storeId}`);
+  revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
+  revalidatePath(`/catalog/${store.slug}`);
+}
+
+export async function updateStoreDesign(formData: FormData) {
+  const user = await requireAuthenticatedUser();
+  const storeId = String(formData.get("storeId") ?? "");
+  const store = await requireOwnedStore(storeId, user.id);
+  const parsed = storeDesignSchema.safeParse({
+    coverPositionX: formData.get("coverPositionX"),
+    coverPositionY: formData.get("coverPositionY"),
+    backgroundColor: formData.get("backgroundColor"),
+    surfaceColor: formData.get("surfaceColor"),
+    bodyColor: formData.get("bodyColor"),
+    headingColor: formData.get("headingColor"),
+    subtitleColor: formData.get("subtitleColor"),
+    mutedColor: formData.get("mutedColor"),
+    mutedTextColor: formData.get("mutedTextColor"),
+    primaryColor: formData.get("primaryColor"),
+    primaryTextColor: formData.get("primaryTextColor"),
+    accentColor: formData.get("accentColor"),
+    borderColor: formData.get("borderColor"),
+    headingFont: formData.get("headingFont"),
+    subtitleFont: formData.get("subtitleFont"),
+  });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Las opciones de diseño no son válidas.");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("stores")
+    .update({
+      cover_position_x: parsed.data.coverPositionX,
+      cover_position_y: parsed.data.coverPositionY,
+      background_color: parsed.data.backgroundColor,
+      surface_color: parsed.data.surfaceColor,
+      body_color: parsed.data.bodyColor,
+      heading_color: parsed.data.headingColor,
+      subtitle_color: parsed.data.subtitleColor,
+      muted_color: parsed.data.mutedColor,
+      muted_text_color: parsed.data.mutedTextColor,
+      primary_color: parsed.data.primaryColor,
+      primary_text_color: parsed.data.primaryTextColor,
+      accent_color: parsed.data.accentColor,
+      border_color: parsed.data.borderColor,
+      heading_font: parsed.data.headingFont,
+      subtitle_font: parsed.data.subtitleFont,
+    })
+    .eq("id", store.id)
+    .eq("owner_id", user.id);
+  if (error) throw new Error(`No se pudo guardar el diseño del catálogo: ${error.message}`);
+
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
   revalidatePath(`/catalog/${store.slug}`);

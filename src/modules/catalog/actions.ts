@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { categorySchema, productSchema, purchaseLinkSchema, slugFromName } from "@/modules/catalog/schemas";
+import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import { MEDIA_BUCKET } from "@/modules/media/constants";
 import { requireOwnedStore } from "@/modules/stores/service";
 
@@ -283,6 +284,9 @@ export async function saveProductImage(formData: FormData) {
     .select("id")
     .eq("product_id", productId);
   if (imagesError) throw new Error(`No se pudieron cargar las imágenes existentes: ${imagesError.message}`);
+  if (currentImages.length >= MAX_PRODUCT_IMAGES) {
+    throw new Error(`Cada producto puede tener máximo ${MAX_PRODUCT_IMAGES} imágenes.`);
+  }
   const { error } = await supabase.from("product_images").insert({
     product_id: productId,
     storage_key: storageKey,
