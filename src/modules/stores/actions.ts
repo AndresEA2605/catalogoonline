@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { ensureUserProfile } from "@/modules/profiles/service";
 import { requireOwnedStore } from "@/modules/stores/service";
+import { publicCatalogSlugTag, publicStoreTag } from "@/modules/catalog/cache-tags";
 import { mediaUrlForStorageKey } from "@/modules/media/urls";
 import { RESERVED_STORE_SLUGS, slugify, storeDesignSchema, storeSchema } from "@/modules/stores/schemas";
 
@@ -30,6 +31,13 @@ function toStoreRecord(input: ReturnType<typeof readStoreInput>) {
     instagram_username: instagramUsername,
     whatsapp_number: whatsappNumber,
   };
+}
+
+function invalidatePublicStore(storeId: string, ...slugs: string[]) {
+  updateTag(publicStoreTag(storeId));
+  for (const slug of slugs) {
+    updateTag(publicCatalogSlugTag(slug));
+  }
 }
 
 export async function createStore(formData: FormData) {
@@ -81,6 +89,7 @@ export async function updateStore(formData: FormData) {
     .eq("id", storeId)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo actualizar la tienda: ${error.message}`);
+  invalidatePublicStore(storeId, current.slug, input.slug);
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
@@ -99,6 +108,7 @@ export async function toggleStorePublished(formData: FormData) {
     .eq("id", storeId)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo cambiar la publicación: ${error.message}`);
+  invalidatePublicStore(storeId, current.slug);
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/catalog/${current.slug}`);
@@ -107,7 +117,7 @@ export async function toggleStorePublished(formData: FormData) {
 export async function deleteStore(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = String(formData.get("storeId") ?? "");
-  await requireOwnedStore(storeId, user.id);
+  const store = await requireOwnedStore(storeId, user.id);
   const supabase = await createClient();
   const { error } = await supabase
     .from("stores")
@@ -115,6 +125,7 @@ export async function deleteStore(formData: FormData) {
     .eq("id", storeId)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo eliminar la tienda: ${error.message}`);
+  invalidatePublicStore(storeId, store.slug);
   revalidatePath("/dashboard");
   return { redirectTo: "/dashboard" };
 }
@@ -140,6 +151,7 @@ export async function saveStoreImage(formData: FormData) {
     .eq("id", store.id)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo guardar la imagen de tienda: ${error.message}`);
+  invalidatePublicStore(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
   revalidatePath(`/catalog/${store.slug}`);
@@ -194,6 +206,7 @@ export async function updateStoreDesign(formData: FormData) {
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo guardar el diseño del catálogo: ${error.message}`);
 
+  invalidatePublicStore(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
   revalidatePath(`/catalog/${store.slug}`);

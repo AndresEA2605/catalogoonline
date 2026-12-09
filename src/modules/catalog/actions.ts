@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { categorySchema, productSchema, purchaseLinkSchema, slugFromName } from "@/modules/catalog/schemas";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
+import { publicCatalogTag } from "@/modules/catalog/cache-tags";
 import { mediaUrlForStorageKey } from "@/modules/media/urls";
 import { requireOwnedStore } from "@/modules/stores/service";
 
@@ -16,6 +17,10 @@ function parseOrThrow<T>(schema: { safeParse: (input: unknown) => { success: tru
 
 function field(formData: FormData, name: string) {
   return String(formData.get(name) ?? "");
+}
+
+function invalidatePublicCatalog(storeId: string) {
+  updateTag(publicCatalogTag(storeId));
 }
 
 function parseCategory(formData: FormData) {
@@ -42,6 +47,7 @@ export async function createCategory(formData: FormData) {
     sort_order: input.sortOrder,
   });
   if (error) throw new Error(`No se pudo crear la categoría: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -60,6 +66,7 @@ export async function updateCategory(formData: FormData) {
     sort_order: input.sortOrder,
   }).eq("id", categoryId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo actualizar la categoría: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -72,6 +79,7 @@ export async function deleteCategory(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("categories").delete().eq("id", categoryId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo eliminar la categoría: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -142,6 +150,7 @@ async function createProductRecord(formData: FormData) {
   }).select("id").single();
   if (error) throw new Error(`No se pudo crear el producto: ${error.message}`);
   await persistAssignments(data.id, categoryIds);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
@@ -176,6 +185,7 @@ export async function updateProduct(formData: FormData) {
   }).eq("id", productId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo actualizar el producto: ${error.message}`);
   await persistAssignments(productId, categoryIds);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -188,6 +198,7 @@ export async function deleteProduct(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("products").delete().eq("id", productId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo eliminar el producto: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -215,6 +226,7 @@ export async function addPurchaseLink(formData: FormData) {
     sort_order: input.sortOrder,
   });
   if (error) throw new Error(`No se pudo agregar el enlace: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -256,6 +268,7 @@ export async function updatePurchaseLink(formData: FormData) {
     })
     .eq("id", linkId);
   if (error) throw new Error(`No se pudo actualizar el enlace: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -297,6 +310,7 @@ export async function saveProductImage(formData: FormData) {
     is_primary: currentImages.length === 0,
   });
   if (error) throw new Error(`No se pudo guardar la imagen del producto: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
@@ -316,6 +330,7 @@ export async function deletePurchaseLink(formData: FormData) {
   if (!product) throw new Error("El enlace no pertenece a esta tienda.");
   const { error } = await supabase.from("purchase_links").delete().eq("id", linkId);
   if (error) throw new Error(`No se pudo eliminar el enlace: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -345,6 +360,7 @@ export async function updateProductImage(formData: FormData) {
     sort_order: parsedSortOrder,
   }).eq("id", imageId).eq("product_id", productId);
   if (imageError) throw new Error(`No se pudo actualizar la imagen: ${imageError.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -371,6 +387,7 @@ export async function setPrimaryProductImage(formData: FormData) {
   if (unsetError) throw new Error(`No se pudo cambiar la imagen principal: ${unsetError.message}`);
   const { error } = await supabase.from("product_images").update({ is_primary: true }).eq("id", imageId).eq("product_id", productId);
   if (error) throw new Error(`No se pudo elegir la imagen principal: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }
@@ -387,6 +404,7 @@ export async function deleteProductImage(formData: FormData) {
   if (!product) throw new Error("El producto no pertenece a esta tienda.");
   const { error } = await supabase.from("product_images").delete().eq("id", imageId).eq("product_id", productId);
   if (error) throw new Error(`No se pudo eliminar la imagen: ${error.message}`);
+  invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
 }

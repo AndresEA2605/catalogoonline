@@ -5,7 +5,13 @@ import { notFound } from "next/navigation";
 import { StorefrontView } from "@/components/catalog/storefront-view";
 import { getAuthenticatedUser } from "@/modules/auth/service";
 import { getStoreManagementData } from "@/modules/catalog/service";
-import { getPublicCategories, getPublicProductImages, getPublicProducts, getPublicStore } from "@/modules/catalog/public-service";
+import {
+  getPublicCategories,
+  getPublicProductAssignments,
+  getPublicProductImages,
+  getPublicProducts,
+  getPublicStore,
+} from "@/modules/catalog/public-service";
 import { getOwnedStoreBySlug } from "@/modules/stores/service";
 import type { Category, Product, ProductImage, Store } from "@/types";
 
@@ -88,11 +94,36 @@ async function CatalogContent({ params, searchParams }: CatalogPageProps) {
       products = products.filter((product) => product.name.toLocaleLowerCase().includes(query));
     }
   } else {
-    [categories, products] = await Promise.all([
+    const [allCategories, allProducts] = await Promise.all([
       getPublicCategories(store.id),
-      getPublicProducts(store.id, { categorySlug: filters.category, search: filters.q }),
+      getPublicProducts(store.id),
     ]);
-    productImages = await getPublicProductImages(products.map((product) => product.id));
+    const allProductIds = allProducts.map((product) => product.id);
+    const [allProductImages, assignments] = await Promise.all([
+      getPublicProductImages(store.id, allProductIds),
+      filters.category
+        ? getPublicProductAssignments(store.id, allProductIds)
+        : Promise.resolve([]),
+    ]);
+
+    categories = allCategories;
+    products = allProducts;
+    if (filters.category) {
+      const category = categories.find((item) => item.slug === filters.category);
+      const categoryProductIds = new Set(
+        assignments
+          .filter((assignment) => assignment.category_id === category?.id)
+          .map((assignment) => assignment.product_id)
+      );
+      products = products.filter((product) => categoryProductIds.has(product.id));
+    }
+    if (filters.q?.trim()) {
+      const query = filters.q.trim().toLocaleLowerCase();
+      products = products.filter((product) => product.name.toLocaleLowerCase().includes(query));
+    }
+
+    const visibleProductIds = new Set(products.map((product) => product.id));
+    productImages = allProductImages.filter((image) => visibleProductIds.has(image.product_id));
   }
 
   return (

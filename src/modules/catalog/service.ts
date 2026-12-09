@@ -40,7 +40,7 @@ export const getStoreManagementData = cache(async (storeId: string) => {
     products: productsResult.data,
     images: imagesResult.data.map((image) => ({
       ...image,
-      url: getMediaUrl(image.url) ?? "",
+      url: getMediaUrl(image.url, "private") ?? "",
     })),
     assignments: assignmentsResult.data,
   };

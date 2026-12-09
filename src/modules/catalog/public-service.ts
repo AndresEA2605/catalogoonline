@@ -1,9 +1,13 @@
-import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { cacheLife, cacheTag } from "next/cache";
+import { createPublicClient } from "@/lib/supabase/public";
+import { publicCatalogSlugTag, publicCatalogTag, publicStoreTag } from "@/modules/catalog/cache-tags";
 import { getMediaUrl } from "@/modules/media/urls";
 
-export const getPublicStore = cache(async (tenant: string) => {
-  const supabase = await createClient();
+export async function getPublicStore(tenant: string) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  cacheTag(publicCatalogSlugTag(tenant));
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("stores")
     .select("*")
@@ -11,17 +15,21 @@ export const getPublicStore = cache(async (tenant: string) => {
     .eq("is_published", true)
     .maybeSingle();
   if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
+  if (data) cacheTag(publicStoreTag(data.id));
   return data
     ? {
         ...data,
-        logo_url: getMediaUrl(data.logo_url),
-        cover_url: getMediaUrl(data.cover_url),
+        logo_url: getMediaUrl(data.logo_url, "public"),
+        cover_url: getMediaUrl(data.cover_url, "public"),
       }
     : null;
-});
+}
 
 export async function getPublicCategories(storeId: string) {
-  const supabase = await createClient();
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  cacheTag(publicCatalogTag(storeId));
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
     .select("*")
@@ -31,47 +39,43 @@ export async function getPublicCategories(storeId: string) {
   return data;
 }
 
-export async function getPublicProducts(
-  storeId: string,
-  options: { categorySlug?: string; search?: string } = {}
-) {
-  const supabase = await createClient();
-  let query = supabase
+export async function getPublicProducts(storeId: string) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  cacheTag(publicCatalogTag(storeId));
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
     .from("products")
     .select("*")
     .eq("store_id", storeId)
     .eq("is_published", true)
     .order("sort_order")
     .order("created_at", { ascending: false });
-  if (options.search?.trim()) query = query.ilike("name", `%${options.search.trim()}%`);
-
-  if (options.categorySlug) {
-    const { data: category, error: categoryError } = await supabase
-      .from("categories")
-      .select("id")
-      .eq("store_id", storeId)
-      .eq("slug", options.categorySlug)
-      .maybeSingle();
-    if (categoryError) throw new Error(`No se pudo filtrar por categoría: ${categoryError.message}`);
-    if (!category) return [];
-    const { data: assignments, error: assignmentsError } = await supabase
-      .from("product_categories")
-      .select("product_id")
-      .eq("category_id", category.id);
-    if (assignmentsError) throw new Error(`No se pudieron filtrar los productos: ${assignmentsError.message}`);
-    const productIds = assignments.map((assignment) => assignment.product_id);
-    if (!productIds.length) return [];
-    query = query.in("id", productIds);
-  }
-
-  const { data, error } = await query;
   if (error) throw new Error(`No se pudieron cargar los productos: ${error.message}`);
   return data;
 }
 
-export async function getPublicProductImages(productIds: string[]) {
+export async function getPublicProductAssignments(storeId: string, productIds: string[]) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  cacheTag(publicCatalogTag(storeId));
   if (!productIds.length) return [];
-  const supabase = await createClient();
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("product_categories")
+    .select("product_id, category_id")
+    .in("product_id", productIds);
+  if (error) throw new Error(`No se pudieron cargar las categorías de productos: ${error.message}`);
+  return data;
+}
+
+export async function getPublicProductImages(storeId: string, productIds: string[]) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  cacheTag(publicCatalogTag(storeId));
+  if (!productIds.length) return [];
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("product_images")
     .select("product_id, url, alt_text, is_primary, sort_order")
@@ -81,12 +85,15 @@ export async function getPublicProductImages(productIds: string[]) {
   if (error) throw new Error(`No se pudieron cargar las imágenes: ${error.message}`);
   return data.map((image) => ({
     ...image,
-    url: getMediaUrl(image.url) ?? "",
+    url: getMediaUrl(image.url, "public") ?? "",
   }));
 }
 
-export const getPublicProduct = cache(async (storeId: string, slug: string) => {
-  const supabase = await createClient();
+export async function getPublicProduct(storeId: string, slug: string) {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 300 });
+  cacheTag(publicCatalogTag(storeId));
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
     .select("*")
@@ -112,8 +119,8 @@ export const getPublicProduct = cache(async (storeId: string, slug: string) => {
     ...data,
     images: imagesResult.data.map((image) => ({
       ...image,
-      url: getMediaUrl(image.url) ?? "",
+      url: getMediaUrl(image.url, "public") ?? "",
     })),
     categories,
   };
-});
+}

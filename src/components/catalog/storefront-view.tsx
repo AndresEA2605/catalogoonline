@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ImagePlus, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
+import { ArrowUpRight, ImagePlus, MessageCircle, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
+import { InstagramGlyph } from "@/components/catalog/instagram-glyph";
 import { ProductImageCarousel } from "@/components/catalog/product-image-carousel";
 import { getStoreThemeStyle, STORE_FONTS, type StoreDesign } from "@/modules/stores/design";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
@@ -51,6 +52,36 @@ export function StorefrontView({
     fontFamily: STORE_FONTS[activeDesign.subtitle_font],
   };
   const themeStyle = getStoreThemeStyle(activeDesign);
+  const imagesByProduct = new Map<string, Array<(typeof productImages)[number]>>();
+  for (const image of productImages) {
+    const images = imagesByProduct.get(image.product_id);
+    if (images) {
+      images.push(image);
+    } else {
+      imagesByProduct.set(image.product_id, [image]);
+    }
+  }
+  for (const [productId, images] of imagesByProduct) {
+    imagesByProduct.set(
+      productId,
+      images
+        .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
+        .slice(0, MAX_PRODUCT_IMAGES)
+    );
+  }
+
+  const currencyFormatters = new Map<string, Intl.NumberFormat>();
+  function formatPrice(product: Product) {
+    if (product.price == null) return "Consultar precio";
+
+    const currency = product.currency || store.currency;
+    let formatter = currencyFormatters.get(currency);
+    if (!formatter) {
+      formatter = new Intl.NumberFormat("es", { style: "currency", currency });
+      currencyFormatters.set(currency, formatter);
+    }
+    return formatter.format(product.price);
+  }
 
   function getCatalogHref(extra: { category?: string } = {}) {
     const params = new URLSearchParams();
@@ -63,6 +94,12 @@ export function StorefrontView({
 
   const isPrivatePreview = !store.is_published && (previewMode || Boolean(editor));
   const catalogHref = getCatalogHref();
+  const instagramUrl = store.instagram_username
+    ? `https://www.instagram.com/${store.instagram_username}/`
+    : null;
+  const whatsappUrl = store.whatsapp_number
+    ? `https://wa.me/${store.whatsapp_number}`
+    : null;
 
   return (
     <div
@@ -131,6 +168,34 @@ export function StorefrontView({
                 <button type="button" onClick={editor.onEditStore} className="mt-1 text-left text-sm text-muted-foreground underline decoration-dashed underline-offset-4 hover:text-primary">
                   Agregar descripción del negocio
                 </button>
+              ) : null}
+              {instagramUrl || whatsappUrl ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {instagramUrl ? (
+                    <a
+                      href={instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    >
+                      <InstagramGlyph className="size-4 shrink-0" />
+                      <span>Instagram @{store.instagram_username}</span>
+                      <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                  {whatsappUrl ? (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    >
+                      <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                      <span>WhatsApp +{store.whatsapp_number}</span>
+                      <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </div>
@@ -233,10 +298,7 @@ export function StorefrontView({
           {products.length || editor ? (
             <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {products.map((product, index) => {
-                const images = productImages
-                  .filter((item) => item.product_id === product.id)
-                  .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)
-                  .slice(0, MAX_PRODUCT_IMAGES);
+                const images = imagesByProduct.get(product.id) ?? [];
                 const image = images[0];
                 const className = "group relative block w-full overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg";
                 const details = (
@@ -244,7 +306,7 @@ export function StorefrontView({
                     <div className="min-w-0 space-y-1">
                       <h3 className="truncate font-semibold group-hover:text-primary" style={headingStyle}>{product.name}</h3>
                       <p className="text-sm font-medium text-muted-foreground" style={subtitleStyle}>
-                        {product.price == null ? "Consultar precio" : new Intl.NumberFormat("es", { style: "currency", currency: product.currency || store.currency }).format(product.price)}
+                        {formatPrice(product)}
                       </p>
                     </div>
                     {product.description ? <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground" style={subtitleStyle}>{product.description}</p> : null}

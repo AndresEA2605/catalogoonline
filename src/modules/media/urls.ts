@@ -4,6 +4,7 @@ const UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const MEDIA_FILE_PATTERN = new RegExp(`^${UUID_PATTERN}\\.(?:jpg|jpeg|png|webp|avif)$`, "i");
 const MEDIA_ROUTE_PREFIX = "/api/media/";
 const PUBLIC_STORAGE_PATH = `/storage/v1/object/public/${MEDIA_BUCKET}/`;
+export type MediaAudience = "public" | "private";
 
 export function isValidMediaStorageKey(storageKey: string): boolean {
   const parts = storageKey.split("/");
@@ -38,11 +39,24 @@ export function mediaUrlForStorageKey(storageKey: string): string {
     .join("/")}`;
 }
 
-export function getMediaUrl(value: string | null): string | null {
+function mediaUrlForAudience(storageKey: string, audience: MediaAudience): string | null {
+  if (!isValidMediaStorageKey(storageKey)) return null;
+
+  return `${MEDIA_ROUTE_PREFIX}${audience}/${storageKey
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/")}`;
+}
+
+export function getMediaUrl(value: string | null, audience: MediaAudience = "private"): string | null {
   if (!value) return null;
   if (value.startsWith(MEDIA_ROUTE_PREFIX)) {
-    const storageKey = value.slice(MEDIA_ROUTE_PREFIX.length);
-    return isValidMediaStorageKey(storageKey) ? mediaUrlForStorageKey(storageKey) : null;
+    const storedPath = value.slice(MEDIA_ROUTE_PREFIX.length);
+    const parts = storedPath.split("/");
+    const storageKey = parts[0] === "public" || parts[0] === "private"
+      ? parts.slice(1).join("/")
+      : storedPath;
+    return mediaUrlForAudience(storageKey, audience);
   }
 
   let pathname: string;
@@ -54,5 +68,5 @@ export function getMediaUrl(value: string | null): string | null {
 
   if (!pathname.startsWith(PUBLIC_STORAGE_PATH)) return value;
   const storageKey = pathname.slice(PUBLIC_STORAGE_PATH.length);
-  return isValidMediaStorageKey(storageKey) ? mediaUrlForStorageKey(storageKey) : null;
+  return mediaUrlForAudience(storageKey, audience);
 }

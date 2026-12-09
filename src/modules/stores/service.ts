@@ -6,8 +6,8 @@ import type { Store } from "@/types";
 function withMediaUrls(store: Store): Store {
   return {
     ...store,
-    logo_url: getMediaUrl(store.logo_url),
-    cover_url: getMediaUrl(store.cover_url),
+    logo_url: getMediaUrl(store.logo_url, "private"),
+    cover_url: getMediaUrl(store.cover_url, "private"),
   };
 }
 
