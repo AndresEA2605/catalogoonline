@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ImagePlus, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
 import { ProductImageCarousel } from "@/components/catalog/product-image-carousel";
-import { ROOT_DOMAIN } from "@/lib/domain";
+import { VERCEL_APP_HOST, VERCEL_APP_URL } from "@/lib/domain";
 import { getStoreThemeStyle, STORE_FONTS, type StoreDesign } from "@/modules/stores/design";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import type { Category, Product, ProductImage, Store } from "@/types";
@@ -57,12 +57,14 @@ export function StorefrontView({
     const params = new URLSearchParams();
     if (extra.category) params.set("category", extra.category);
     if (filters.q) params.set("q", filters.q);
-    if (previewMode || (editor && !store.is_published)) params.set("preview", "1");
+    if (!store.is_published && (previewMode || editor)) params.set("preview", "1");
     const query = params.toString();
     return `/catalog/${tenant}${query ? `?${query}` : ""}`;
   }
 
+  const isPrivatePreview = !store.is_published && (previewMode || Boolean(editor));
   const catalogHref = getCatalogHref();
+  const catalogLinkHref = isPrivatePreview ? catalogHref : `${VERCEL_APP_URL}${catalogHref}`;
 
   return (
     <div
@@ -96,9 +98,9 @@ export function StorefrontView({
           <div className="flex min-w-0 items-center gap-4">
             <div className="group/logo relative shrink-0">
               {store.logo_url ? (
-                <Image src={store.logo_url} alt="" width={80} height={80} unoptimized className="size-16 rounded-2xl border border-border/70 bg-background object-cover shadow-sm sm:size-20" />
+                <Image src={store.logo_url} alt="" width={80} height={80} unoptimized className="size-12 rounded-2xl border border-border/70 bg-background object-cover shadow-sm sm:size-20" />
               ) : (
-                <span className="flex size-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm sm:size-20">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm sm:size-20">
                   <StoreIcon className="size-7" aria-hidden="true" />
                 </span>
               )}
@@ -111,7 +113,7 @@ export function StorefrontView({
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" style={subtitleStyle}>Catálogo digital</p>
               <div className="mt-1 flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl" style={headingStyle}>{store.name}</h1>
+                <h1 className="break-words text-xl font-semibold tracking-tight sm:text-3xl" style={headingStyle}>{store.name}</h1>
                 {editor ? (
                   <button type="button" onClick={editor.onEditStore} aria-label="Editar nombre del negocio" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
                     <Pencil className="size-3.5" aria-hidden="true" />
@@ -135,22 +137,18 @@ export function StorefrontView({
             </div>
           </div>
           <div className="flex items-center justify-end gap-3">
-            {editor || previewMode ? (
-              <Link
-                href={catalogHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
-                aria-label={`Abrir catálogo de ${store.name}`}
-              >
-                <span className="truncate">{tenant}.{ROOT_DOMAIN}</span>
-                <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
-              </Link>
-            ) : (
-              <p className="truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground">
-                {tenant}.{ROOT_DOMAIN}
-              </p>
-            )}
+            <Link
+              href={catalogLinkHref}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+              aria-label={isPrivatePreview ? `Abrir vista previa de ${store.name}` : `Abrir catálogo de ${store.name} en Vercel`}
+            >
+              <span className="truncate">
+                {isPrivatePreview ? "Vista previa privada" : `${VERCEL_APP_HOST}/catalog/${tenant}`}
+              </span>
+              <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+            </Link>
           </div>
         </header>
 

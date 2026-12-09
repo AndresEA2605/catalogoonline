@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { StoreCreateDialog } from "@/components/dashboard/store-create-dialog";
-import { ROOT_DOMAIN } from "@/lib/domain";
+import { getVercelCatalogUrl, VERCEL_APP_HOST } from "@/lib/domain";
 import type { Store } from "@/types";
 
 interface StoresSectionProps {
@@ -74,8 +74,13 @@ export function StoresSection({ stores }: StoresSectionProps) {
                 </div>
                 <CardDescription className="flex min-w-0 items-center gap-2 font-mono text-xs">
                   <Globe className="size-4 shrink-0" aria-hidden="true" />
-                  <Link href={`/catalog/${store.slug}${store.is_published ? "" : "?preview=1"}`} target="_blank" rel="noreferrer" className="truncate hover:text-primary">
-                    {store.slug}.{ROOT_DOMAIN}
+                  <Link
+                    href={store.is_published ? getVercelCatalogUrl(store.slug) : `/catalog/${store.slug}?preview=1`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="truncate hover:text-primary"
+                  >
+                    {store.is_published ? `${VERCEL_APP_HOST}/catalog/${store.slug}` : "Vista previa privada"}
                   </Link>
                 </CardDescription>
               </CardHeader>

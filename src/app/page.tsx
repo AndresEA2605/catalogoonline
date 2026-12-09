@@ -13,7 +13,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ROOT_DOMAIN } from "@/lib/domain";
+import { VERCEL_APP_HOST } from "@/lib/domain";
 
 export default function HomePage() {
   return (
@@ -97,7 +97,7 @@ export default function HomePage() {
                   </div>
                   <div>
                     <p className="font-semibold">Tu catálogo</p>
-                    <p className="text-xs text-muted-foreground">tu-marca.{ROOT_DOMAIN}</p>
+                    <p className="text-xs text-muted-foreground">{VERCEL_APP_HOST}/catalog/tu-marca</p>
                   </div>
                 </div>
                 <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">

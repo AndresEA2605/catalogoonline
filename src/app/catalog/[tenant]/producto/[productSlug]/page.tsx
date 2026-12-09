@@ -129,7 +129,7 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
             Volver al catálogo
           </Link>
         </div>
-        <article className="mt-5 grid items-start gap-5 xl:grid-cols-[1.1fr_0.9fr] xl:gap-8">
+        <article className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-[1.1fr_0.9fr] xl:gap-8">
           <section aria-label="Fotos del producto" className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
             <ProductImageCarousel
               images={product.images.slice(0, MAX_PRODUCT_IMAGES)}
@@ -186,7 +186,7 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
                             <Phone className="size-5" aria-hidden="true" />
                           </span>
                           <span className="min-w-0">
-                            <span className="block truncate font-semibold">Consultar por WhatsApp</span>
+                            <span className="block break-words font-semibold">Consultar por WhatsApp</span>
                             <span className="mt-0.5 block truncate text-xs text-muted-foreground">Mensaje listo sobre {product.name}</span>
                           </span>
                         </span>

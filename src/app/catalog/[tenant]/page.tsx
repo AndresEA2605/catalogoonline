@@ -18,42 +18,58 @@ export async function generateMetadata({ params, searchParams }: CatalogPageProp
   await io();
   const { tenant } = await params;
   const filters = await searchParams;
+  const publicStore = await getPublicStore(tenant);
+  if (publicStore) {
+    return {
+      title: `${publicStore.name} | CATALOGO`,
+      description: publicStore.description || `Explora el catálogo de ${publicStore.name}.`,
+      openGraph: {
+        title: publicStore.name,
+        description: publicStore.description || `Catálogo digital de ${publicStore.name}.`,
+        images: publicStore.cover_url ? [publicStore.cover_url] : publicStore.logo_url ? [publicStore.logo_url] : [],
+      },
+    };
+  }
   if (filters.preview === "1") {
     const user = await getAuthenticatedUser();
     const store = user ? await getOwnedStoreBySlug(tenant, user.id) : null;
+    if (store?.is_published) {
+      return {
+        title: `${store.name} | CATALOGO`,
+        description: store.description || `Explora el catálogo de ${store.name}.`,
+        openGraph: {
+          title: store.name,
+          description: store.description || `Catálogo digital de ${store.name}.`,
+          images: store.cover_url ? [store.cover_url] : store.logo_url ? [store.logo_url] : [],
+        },
+      };
+    }
     return {
       title: store ? `${store.name} | Vista previa` : "Vista previa privada | CATALOGO",
       robots: { index: false, follow: false },
     };
   }
-  const store = await getPublicStore(tenant);
-  if (!store) return { title: "Catálogo no disponible | CATALOGO" };
-  return {
-    title: `${store.name} | CATALOGO`,
-    description: store.description || `Explora el catálogo de ${store.name}.`,
-    openGraph: {
-      title: store.name,
-      description: store.description || `Catálogo digital de ${store.name}.`,
-      images: store.cover_url ? [store.cover_url] : store.logo_url ? [store.logo_url] : [],
-    },
-  };
+  return { title: "Catálogo no disponible | CATALOGO" };
 }
 
 async function CatalogContent({ params, searchParams }: CatalogPageProps) {
   await io();
   const [{ tenant }, filters] = await Promise.all([params, searchParams]);
-  const previewMode = filters.preview === "1";
-  let store: Store | null;
+  const publicStore = await getPublicStore(tenant);
+  let previewMode = false;
+  let store: Store | null = publicStore;
   let categories: Category[];
   let products: Product[];
   let productImages: Array<Pick<ProductImage, "product_id" | "url" | "alt_text" | "is_primary" | "sort_order">>;
 
-  if (previewMode) {
+  if (!store && filters.preview === "1") {
     const user = await getAuthenticatedUser();
-    if (!user) notFound();
-    store = await getOwnedStoreBySlug(tenant, user.id);
-    if (!store) notFound();
+    store = user ? await getOwnedStoreBySlug(tenant, user.id) : null;
+    if (store) previewMode = !store.is_published;
+  }
+  if (!store) notFound();
 
+  if (previewMode) {
     const data = await getStoreManagementData(store.id);
     categories = data.categories;
     products = data.products;
@@ -72,8 +88,6 @@ async function CatalogContent({ params, searchParams }: CatalogPageProps) {
       products = products.filter((product) => product.name.toLocaleLowerCase().includes(query));
     }
   } else {
-    store = await getPublicStore(tenant);
-    if (!store) notFound();
     [categories, products] = await Promise.all([
       getPublicCategories(store.id),
       getPublicProducts(store.id, { categorySlug: filters.category, search: filters.q }),
