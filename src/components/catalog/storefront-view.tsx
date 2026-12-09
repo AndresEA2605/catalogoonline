@@ -1,0 +1,271 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight, ImagePlus, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { ShareLinkButton } from "@/components/catalog/share-link-button";
+import type { Category, Product, ProductImage, Store } from "@/types";
+
+interface StorefrontEditorActions {
+  onEditStore: () => void;
+  onEditCover: () => void;
+  onEditCategories: () => void;
+  onEditProduct: (productId: string) => void;
+  onCreateProduct: () => void;
+}
+
+interface StorefrontViewProps {
+  store: Store;
+  tenant: string;
+  categories: Category[];
+  products: Product[];
+  productImages: Array<Pick<ProductImage, "product_id" | "url" | "alt_text" | "is_primary" | "sort_order">>;
+  filters?: { category?: string; q?: string };
+  editor?: StorefrontEditorActions;
+}
+
+export function StorefrontView({
+  store,
+  tenant,
+  categories,
+  products,
+  productImages,
+  filters = {},
+  editor,
+}: StorefrontViewProps) {
+  const searchParams = filters.q ? `?q=${encodeURIComponent(filters.q)}` : "";
+
+  return (
+    <div className="min-h-svh bg-muted/40">
+      {store.cover_url ? (
+        <div className="relative h-40 overflow-hidden bg-muted sm:h-56 lg:h-64">
+          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${store.cover_url}")` }} />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+          {editor ? (
+            <button type="button" onClick={editor.onEditCover} className="absolute right-4 top-4 inline-flex min-h-9 items-center gap-2 rounded-full border border-white/30 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-black/70">
+              <Pencil className="size-3.5" aria-hidden="true" />
+              Cambiar portada
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className={`mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-20 ${store.cover_url ? "-mt-6 relative" : "pt-8 sm:pt-12"}`}>
+        {editor && !store.cover_url ? (
+          <div className="mb-3 flex justify-end">
+            <button type="button" onClick={editor.onEditCover} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-dashed border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary">
+              <ImagePlus className="size-4" aria-hidden="true" />
+              Agregar portada
+            </button>
+          </div>
+        ) : null}
+
+        <header className={`flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between ${store.cover_url ? "rounded-2xl border border-border/70 bg-card p-5 shadow-lg sm:p-7" : ""}`}>
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="group/logo relative shrink-0">
+              {store.logo_url ? (
+                <Image src={store.logo_url} alt="" width={80} height={80} unoptimized className="size-16 rounded-2xl border border-border/70 bg-background object-cover shadow-sm sm:size-20" />
+              ) : (
+                <span className="flex size-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm sm:size-20">
+                  <StoreIcon className="size-7" aria-hidden="true" />
+                </span>
+              )}
+              {editor ? (
+                <button type="button" onClick={editor.onEditStore} aria-label="Editar logo e datos de tienda" className="absolute -right-2 -top-2 flex size-8 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-colors hover:text-primary">
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Catálogo digital</p>
+              <div className="mt-1 flex min-w-0 items-center gap-2">
+                <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{store.name}</h1>
+                {editor ? (
+                  <button type="button" onClick={editor.onEditStore} aria-label="Editar nombre del negocio" className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+              {store.description ? (
+                <div className="mt-1 flex items-start gap-2">
+                  <p className="max-w-2xl text-sm leading-5 text-muted-foreground sm:text-base">{store.description}</p>
+                  {editor ? (
+                    <button type="button" onClick={editor.onEditStore} aria-label="Editar descripción del negocio" className="flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary">
+                      <Pencil className="size-3" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              ) : editor ? (
+                <button type="button" onClick={editor.onEditStore} className="mt-1 text-left text-sm text-muted-foreground underline decoration-dashed underline-offset-4 hover:text-primary">
+                  Agregar descripción del negocio
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 sm:justify-end">
+            <p className="truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground">
+              {tenant}.catalogo.com
+            </p>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <form
+          onSubmit={editor ? (event) => event.preventDefault() : undefined}
+          className="mt-7 grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] gap-2 sm:mt-8"
+        >
+          <label className="relative min-w-0">
+            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input
+              name="q"
+              defaultValue={filters.q}
+              type="search"
+              placeholder="Buscar productos..."
+              aria-label="Buscar productos"
+              readOnly={Boolean(editor)}
+              className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-base shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/40 md:text-sm"
+            />
+          </label>
+          {filters.category ? <input type="hidden" name="category" value={filters.category} /> : null}
+          <button type={editor ? "button" : "submit"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">
+            <Search className="size-4 sm:hidden" aria-hidden="true" />
+            <span>Buscar</span>
+          </button>
+        </form>
+
+        {categories.length || editor ? (
+          <div className="-mx-4 mt-6 flex items-center gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <nav aria-label="Categorías" className="flex min-w-0 gap-2">
+              {editor ? (
+                <span className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm">Todo</span>
+              ) : (
+                <Link href={`/catalog/${tenant}${searchParams}`} className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${!filters.category ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted"}`}>Todo</Link>
+              )}
+              {categories.map((category) => (
+                editor ? (
+                  <span key={category.id} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground">
+                    {category.name}
+                  </span>
+                ) : (
+                  <Link
+                    key={category.id}
+                    href={`/catalog/${tenant}?category=${encodeURIComponent(category.slug)}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ""}`}
+                    className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${filters.category === category.slug ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted"}`}
+                  >
+                    {category.name}
+                  </Link>
+                )
+              ))}
+            </nav>
+            {editor ? (
+              <button type="button" onClick={editor.onEditCategories} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-dashed border-border bg-background px-3 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-primary">
+                <Pencil className="size-3" aria-hidden="true" />
+                Editar categorías
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <section aria-label="Productos" className="mt-9 sm:mt-12">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Explora la selección</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Productos</h2>
+            </div>
+            <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
+              <p className="text-sm text-muted-foreground">{products.length} {products.length === 1 ? "producto" : "productos"}</p>
+              <ShareLinkButton
+                title={`Catálogo de ${store.name}`}
+                text={`Mira el catálogo completo de ${store.name}.`}
+                path={editor ? `/catalog/${tenant}` : undefined}
+                disabled={Boolean(editor && !store.is_published)}
+                disabledMessage="Publica el catálogo para compartirlo."
+              >
+                Compartir productos
+              </ShareLinkButton>
+            </div>
+          </div>
+          {products.length || editor ? (
+            <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+              {products.map((product) => {
+                const image = productImages
+                  .filter((item) => item.product_id === product.id)
+                  .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0];
+                const className = "group relative block w-full overflow-hidden rounded-2xl border border-border/70 bg-card text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg";
+                const content = (
+                  <>
+                    <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                      {image ? (
+                        <Image src={image.url} alt={image.alt_text ?? product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" unoptimized className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                      ) : (
+                        <div className="flex size-full items-center justify-center bg-gradient-to-br from-primary/10 via-accent to-secondary text-primary">
+                          <StoreIcon className="size-8 opacity-60" aria-hidden="true" />
+                        </div>
+                      )}
+                      {editor && !product.is_published ? (
+                        <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold text-muted-foreground shadow-sm">Borrador</span>
+                      ) : null}
+                      {editor ? (
+                        <span className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full bg-background/90 text-primary shadow-sm">
+                          <Pencil className="size-3.5" aria-hidden="true" />
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="space-y-3 p-4 sm:p-5">
+                      <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <h3 className="truncate font-semibold group-hover:text-primary">{product.name}</h3>
+                        <p className="text-sm font-medium text-muted-foreground">
+                          {product.price == null ? "Consultar precio" : new Intl.NumberFormat("es", { style: "currency", currency: product.currency || store.currency }).format(product.price)}
+                        </p>
+                      </div>
+                      </div>
+                      {product.description ? <p className="line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground">{product.description}</p> : null}
+                      <span className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
+                        Comprar <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </>
+                );
+                return editor ? (
+                  <button key={product.id} type="button" onClick={() => editor.onEditProduct(product.id)} aria-label={`Editar ${product.name}`} className={className}>
+                    {content}
+                  </button>
+                ) : (
+                  <Link key={product.id} href={`/catalog/${tenant}/producto/${product.slug}`} className={className}>
+                    {content}
+                  </Link>
+                );
+              })}
+              {editor ? (
+                <button type="button" onClick={editor.onCreateProduct} className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center transition-colors hover:border-primary/40 hover:bg-primary/5">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Plus className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-semibold">Agregar producto</span>
+                  <span className="text-sm text-muted-foreground">Se verá directamente en tu catálogo</span>
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-14 text-center sm:py-20">
+              <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                <Search className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-4 font-semibold">No encontramos productos</h3>
+              <p className="mx-auto mt-1 max-w-sm text-sm leading-5 text-muted-foreground">
+                Prueba con otra búsqueda o selecciona una categoría diferente.
+              </p>
+              {(filters.q || filters.category) ? (
+                <Link href={`/catalog/${tenant}`} className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">
+                  Ver todos los productos
+                </Link>
+              ) : null}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
