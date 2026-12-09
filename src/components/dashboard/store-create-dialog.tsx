@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
+import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { createStore } from "@/modules/stores/actions";
 
 export function StoreCreateDialog() {
@@ -49,7 +50,7 @@ export function StoreCreateDialog() {
             ×
           </button>
         </div>
-        <form action={createStore} className="grid gap-4 p-5 sm:p-6">
+        <ActionFeedbackForm action={createStore} successMessage="Tienda creada. Ya puedes preparar tu catálogo." errorMessage="No se pudo crear la tienda. Revisa los datos e inténtalo nuevamente." className="grid gap-4 p-5 sm:p-6">
           <label className="grid gap-1.5 text-sm font-medium">
             Nombre del negocio
             <Input name="name" required maxLength={100} placeholder="Ej. Flores de Abril" autoFocus />
@@ -67,7 +68,7 @@ export function StoreCreateDialog() {
             </Button>
             <Button type="submit">Continuar</Button>
           </div>
-        </form>
+        </ActionFeedbackForm>
       </dialog>
     </>
   );

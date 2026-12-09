@@ -8,4 +8,3 @@ export type Category = Database["public"]["Tables"]["categories"]["Row"];
 export type ProductCategory =
   Database["public"]["Tables"]["product_categories"]["Row"];
 export type PurchaseLink = Database["public"]["Tables"]["purchase_links"]["Row"];
-export type StoreDomain = Database["public"]["Tables"]["store_domains"]["Row"];

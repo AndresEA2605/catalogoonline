@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { uploadImageFiles } from "@/modules/media/client-upload";
 import { Button } from "@/components/ui/button";
+import { useMutationFeedback } from "@/components/feedback/mutation-feedback";
 
 interface ImageUploadProps {
   storeId: string;
@@ -25,25 +26,24 @@ export function ImageUpload({
   onUploadComplete,
 }: ImageUploadProps) {
   const router = useRouter();
+  const { notify } = useMutationFeedback();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
 
   async function upload(formData: FormData) {
     const files = formData
       .getAll("image")
       .filter((file): file is File => file instanceof File && file.size > 0);
     if (!files.length) {
-      setMessage("Selecciona una imagen.");
+      notify("error", "Selecciona al menos una imagen.");
       return;
     }
     setBusy(true);
-    setMessage("");
     try {
       await uploadImageFiles({ storeId, kind, productId, files });
-      setMessage(files.length === 1 ? "Imagen subida correctamente." : `${files.length} imágenes subidas correctamente.`);
+      notify("success", files.length === 1 ? "Imagen subida correctamente." : `${files.length} imágenes subidas correctamente.`);
       onUploadComplete?.();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo subir la imagen.");
+    } catch {
+      notify("error", "No se pudo subir la imagen. Revisa la conexión e inténtalo nuevamente.");
     } finally {
       setBusy(false);
       router.refresh();
@@ -68,7 +68,6 @@ export function ImageUpload({
       <Button type="submit" variant="outline" className="w-full sm:w-auto" disabled={busy || disabled}>
         {busy ? "Subiendo..." : "Subir imagen"}
       </Button>
-      {message ? <p role="status" className="text-xs leading-5 text-muted-foreground sm:col-span-2">{message}</p> : null}
     </form>
   );
 }

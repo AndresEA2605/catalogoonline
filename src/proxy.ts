@@ -30,8 +30,6 @@ export async function proxy(request: NextRequest) {
       } else if (host.endsWith(`.${rootDomain}`)) {
         const label = host.slice(0, -(rootDomain.length + 1));
         if (label && !label.includes(".") && !reserved.has(label)) tenant = label;
-      } else if (host !== rootDomain && host !== "localhost") {
-        tenant = `domain--${host}`;
       }
 
       if (tenant) {

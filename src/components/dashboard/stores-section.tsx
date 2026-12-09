@@ -73,7 +73,9 @@ export function StoresSection({ stores }: StoresSectionProps) {
                 </div>
                 <CardDescription className="flex min-w-0 items-center gap-2 font-mono text-xs">
                   <Globe className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{store.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "catalogo.com"}</span>
+                  <Link href={`/catalog/${store.slug}${store.is_published ? "" : "?preview=1"}`} target="_blank" rel="noreferrer" className="truncate hover:text-primary">
+                    {store.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "catalogo.com"}
+                  </Link>
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col justify-between gap-5">

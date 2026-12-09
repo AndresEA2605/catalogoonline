@@ -2,26 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function getPublicStore(tenant: string) {
   const supabase = await createClient();
-  if (tenant.startsWith("domain--")) {
-    const domain = tenant.slice("domain--".length);
-    const { data: mapping, error: mappingError } = await supabase
-      .from("store_domains")
-      .select("store_id")
-      .eq("domain", domain)
-      .eq("is_verified", true)
-      .maybeSingle();
-    if (mappingError) throw new Error(`No se pudo resolver el dominio: ${mappingError.message}`);
-    if (!mapping) return null;
-    const { data, error } = await supabase
-      .from("stores")
-      .select("*")
-      .eq("id", mapping.store_id)
-      .eq("is_published", true)
-      .maybeSingle();
-    if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
-    return data;
-  }
-
   const { data, error } = await supabase
     .from("stores")
     .select("*")

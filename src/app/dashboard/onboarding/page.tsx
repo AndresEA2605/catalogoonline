@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { createStore } from "@/modules/stores/actions";
 import { getUserStores } from "@/modules/stores/service";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
@@ -55,7 +56,7 @@ async function OnboardingContent() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={createStore} className="space-y-5">
+          <ActionFeedbackForm action={createStore} successMessage="Negocio creado. Vamos a preparar tu catálogo." errorMessage="No se pudo crear el negocio. Revisa los datos e inténtalo nuevamente." className="space-y-5">
             <label className="grid gap-2 text-sm font-medium">
               Nombre del negocio
               <Input name="name" required maxLength={100} placeholder="Ej. Flores de Abril" autoFocus />
@@ -93,7 +94,7 @@ async function OnboardingContent() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             </div>
-          </form>
+          </ActionFeedbackForm>
         </CardContent>
       </Card>
       </div>

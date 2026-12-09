@@ -26,6 +26,19 @@ export async function getOwnedStore(storeId: string, ownerId: string) {
   return data;
 }
 
+export async function getOwnedStoreBySlug(slug: string, ownerId: string): Promise<Store | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stores")
+    .select("*")
+    .eq("slug", slug)
+    .eq("owner_id", ownerId)
+    .maybeSingle();
+
+  if (error) throw new Error(`No se pudo cargar la tienda: ${error.message}`);
+  return data;
+}
+
 export async function requireOwnedStore(storeId: string, ownerId: string) {
   const store = await getOwnedStore(storeId, ownerId);
   if (!store) throw new Error("No tienes permiso para administrar esta tienda.");

@@ -25,6 +25,9 @@ import { uploadImageFiles } from "@/modules/media/client-upload";
 import { updateStore } from "@/modules/stores/actions";
 import { StoreAssets } from "@/components/dashboard/store-assets";
 import { StoreSocialFields } from "@/components/dashboard/store-social-fields";
+import { ConfirmSubmitButton } from "@/components/dashboard/confirm-submit-button";
+import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
+import { useMutationFeedback } from "@/components/feedback/mutation-feedback";
 import type { Category, Product, ProductCategory, ProductImage, Store } from "@/types";
 
 interface CatalogEditorProps {
@@ -94,9 +97,9 @@ export function CatalogEditor({ store, products, images, categories, assignments
   return (
     <div className="space-y-4 sm:space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm sm:px-5">
-        <Link href={`/dashboard/stores/${store.id}/setup`} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+        <Link href={`/dashboard/stores/${store.id}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Volver
+          Volver al panel
         </Link>
         <div className="flex min-w-0 items-center gap-2">
           <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
@@ -157,19 +160,18 @@ export function CatalogEditor({ store, products, images, categories, assignments
 }
 
 function StoreEditorPanel({ store, onClose, onRefresh }: { store: Store; onClose: () => void; onRefresh: () => void }) {
+  const { notify } = useMutationFeedback();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
 
   async function saveStore(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
     try {
       await updateStore(new FormData(event.currentTarget));
-      setMessage("Cambios guardados.");
+      notify("success", "Cambios del negocio guardados.");
       onRefresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo guardar la tienda.");
+    } catch {
+      notify("error", "No se pudo guardar el negocio. Revisa los datos e inténtalo nuevamente.");
     } finally {
       setBusy(false);
     }
@@ -203,7 +205,6 @@ function StoreEditorPanel({ store, onClose, onRefresh }: { store: Store; onClose
               {busy ? "Guardando..." : "Guardar cambios"}
             </Button>
           </div>
-          {message ? <p role="status" className={`text-sm leading-5 sm:col-span-2 ${message.includes("No se pudo") || message.includes("reservado") || message.includes("en uso") ? "text-destructive" : "text-muted-foreground"}`}>{message}</p> : null}
         </form>
 
         <div className="grid gap-4 border-t border-border/70 pt-5 sm:grid-cols-2">
@@ -215,19 +216,18 @@ function StoreEditorPanel({ store, onClose, onRefresh }: { store: Store; onClose
 }
 
 function StoreSocialSettingsPanel({ store, onClose, onRefresh }: { store: Store; onClose: () => void; onRefresh: () => void }) {
+  const { notify } = useMutationFeedback();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
 
   async function saveSocialSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
     try {
       await updateStore(new FormData(event.currentTarget));
-      setMessage("Canales guardados.");
+      notify("success", "Canales de compra guardados.");
       onRefresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudieron guardar los canales.");
+    } catch {
+      notify("error", "No se pudieron guardar los canales. Revisa los datos e inténtalo nuevamente.");
     } finally {
       setBusy(false);
     }
@@ -247,7 +247,6 @@ function StoreSocialSettingsPanel({ store, onClose, onRefresh }: { store: Store;
             {busy ? <LoaderCircle className="size-4 animate-spin" /> : null}
             {busy ? "Guardando..." : "Guardar canales"}
           </Button>
-          {message ? <p role="status" className={`text-sm ${message.includes("No se pudieron") || message.includes("No se pudo") ? "text-destructive" : "text-muted-foreground"}`}>{message}</p> : null}
         </div>
       </form>
     </EditorDialog>
@@ -258,14 +257,14 @@ function CategoryEditorPanel({ store, categories, onClose }: { store: Store; cat
   return (
     <EditorDialog title="Categorías" description="Organiza los productos con etiquetas que tus clientes puedan explorar." onClose={onClose}>
       <div className="space-y-4">
-        <form action={createCategory} className="flex flex-col gap-2 rounded-2xl border border-dashed border-border bg-muted/30 p-4 sm:flex-row">
+        <ActionFeedbackForm action={createCategory} successMessage="Categoría agregada." errorMessage="No se pudo agregar la categoría. Revisa los datos e inténtalo nuevamente." resetOnSuccess className="flex flex-col gap-2 rounded-2xl border border-dashed border-border bg-muted/30 p-4 sm:flex-row">
           <input type="hidden" name="storeId" value={store.id} />
           <Input name="name" required maxLength={80} placeholder="Ej. Camisetas, Postres, Servicios" aria-label="Nombre de categoría" />
           <Button type="submit" className="shrink-0"><Plus className="size-4" />Agregar categoría</Button>
-        </form>
+        </ActionFeedbackForm>
         {categories.map((category) => (
           <div key={category.id} className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-background p-4 sm:flex-row sm:items-center">
-            <form action={updateCategory} className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
+            <ActionFeedbackForm action={updateCategory} successMessage="Categoría actualizada." errorMessage="No se pudo actualizar la categoría." className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
               <input type="hidden" name="storeId" value={store.id} />
               <input type="hidden" name="categoryId" value={category.id} />
               <input type="hidden" name="slug" value={category.slug} />
@@ -273,14 +272,12 @@ function CategoryEditorPanel({ store, categories, onClose }: { store: Store; cat
               <Input name="name" defaultValue={category.name} required maxLength={80} aria-label={`Nombre de ${category.name}`} />
               <Input name="sortOrder" type="number" min="0" defaultValue={category.sort_order} aria-label={`Orden de ${category.name}`} />
               <Button type="submit" variant="outline">Guardar</Button>
-            </form>
-            <form action={deleteCategory} onSubmit={(event) => {
-              if (!window.confirm(`¿Eliminar la categoría “${category.name}”?`)) event.preventDefault();
-            }}>
+            </ActionFeedbackForm>
+            <ActionFeedbackForm action={deleteCategory} successMessage="Categoría eliminada." errorMessage="No se pudo eliminar la categoría.">
               <input type="hidden" name="storeId" value={store.id} />
               <input type="hidden" name="categoryId" value={category.id} />
-              <Button type="submit" variant="ghost" size="icon" aria-label={`Eliminar ${category.name}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="size-4" /></Button>
-            </form>
+              <ConfirmSubmitButton confirmation={`¿Eliminar la categoría “${category.name}”?`} type="submit" variant="ghost" size="icon" aria-label={`Eliminar ${category.name}`} className="text-muted-foreground hover:text-destructive"><Trash2 className="size-4" /></ConfirmSubmitButton>
+            </ActionFeedbackForm>
           </div>
         ))}
         {!categories.length ? <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Aún no tienes categorías. Agrega una para organizar tu catálogo.</p> : null}
@@ -315,7 +312,7 @@ function ProductEditorPanel({
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
   const [previews, setPreviews] = useState<Array<{ file: File; url: string }>>([]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const { notify } = useMutationFeedback();
   const previewUrls = useRef<string[]>([]);
   const activeProductId = product?.id ?? createdProductId;
 
@@ -338,7 +335,6 @@ function ProductEditorPanel({
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
     const formData = new FormData(event.currentTarget);
     formData.set("storeId", store.id);
     const selectedFiles = Array.from(photoInput.current?.files ?? []);
@@ -347,21 +343,21 @@ function ProductEditorPanel({
       if (activeProductId) {
         formData.set("productId", activeProductId);
         await updateProduct(formData);
-        setMessage("Cambios guardados.");
+        notify("success", "Cambios del producto guardados.");
       } else {
         newProductId = await createProductForEditor(formData);
         setCreatedProductId(newProductId);
         if (selectedFiles.length) {
           await uploadImageFiles({ storeId: store.id, productId: newProductId, kind: "product", files: selectedFiles });
           clearPhotos();
-          setMessage("Producto creado y fotos subidas.");
+          notify("success", "Producto creado y fotos subidas.");
         } else {
-          setMessage("Producto creado. Ya puedes agregarle fotos.");
+          notify("success", "Producto creado. Ya puedes agregarle fotos.");
         }
       }
       if (!newProductId) onRefresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo guardar el producto.");
+    } catch {
+      notify("error", "No se pudo guardar el producto. Revisa los datos e inténtalo nuevamente.");
     } finally {
       if (newProductId) {
         onProductCreated(newProductId);
@@ -374,12 +370,16 @@ function ProductEditorPanel({
   async function removeProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!window.confirm(`¿Eliminar “${product?.name}” y sus fotos?`)) return;
+    setBusy(true);
     try {
       await deleteProduct(new FormData(event.currentTarget));
+      notify("success", "Producto eliminado.");
       onClose();
       router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "No se pudo eliminar el producto.");
+    } catch {
+      notify("error", "No se pudo eliminar el producto.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -483,28 +483,28 @@ function ProductEditorPanel({
                         {image.is_primary ? (
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary"><Star className="size-3.5 fill-current" /> Portada</span>
                         ) : (
-                          <form action={setPrimaryProductImage}>
+                          <ActionFeedbackForm action={setPrimaryProductImage} successMessage="Foto principal actualizada." errorMessage="No se pudo cambiar la foto principal.">
                             <input type="hidden" name="storeId" value={store.id} />
                             <input type="hidden" name="productId" value={activeProductId} />
                             <input type="hidden" name="imageId" value={image.id} />
                             <button type="submit" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-primary"><Star className="size-3.5" /> Usar como portada</button>
-                          </form>
+                          </ActionFeedbackForm>
                         )}
-                        <form action={deleteProductImage}>
+                        <ActionFeedbackForm action={deleteProductImage} successMessage="Foto eliminada." errorMessage="No se pudo eliminar la foto.">
                           <input type="hidden" name="storeId" value={store.id} />
                           <input type="hidden" name="productId" value={activeProductId} />
                           <input type="hidden" name="imageId" value={image.id} />
                           <button type="submit" aria-label="Eliminar foto" className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="size-4" /></button>
-                        </form>
+                        </ActionFeedbackForm>
                       </div>
-                      <form action={updateProductImage} className="grid grid-cols-[80px_minmax(0,1fr)_auto] gap-2 border-t border-border/70 p-3">
+                      <ActionFeedbackForm action={updateProductImage} successMessage="Foto actualizada." errorMessage="No se pudo guardar la foto." className="grid grid-cols-[80px_minmax(0,1fr)_auto] gap-2 border-t border-border/70 p-3">
                         <input type="hidden" name="storeId" value={store.id} />
                         <input type="hidden" name="productId" value={activeProductId} />
                         <input type="hidden" name="imageId" value={image.id} />
                         <Input name="sortOrder" type="number" min="0" defaultValue={image.sort_order} aria-label="Orden de imagen" />
                         <Input name="altText" defaultValue={image.alt_text ?? ""} placeholder="Texto alternativo" aria-label="Texto alternativo" />
                         <Button type="submit" size="sm" variant="outline" aria-label="Guardar imagen">Guardar</Button>
-                      </form>
+                      </ActionFeedbackForm>
                     </div>
                   ))}
                 </div>
@@ -537,7 +537,6 @@ function ProductEditorPanel({
             <Button type="submit" variant="destructive" size="sm"><Trash2 className="size-4" />Eliminar producto</Button>
           </form>
         ) : null}
-        {message ? <p role="status" className={`text-sm leading-5 ${message.toLowerCase().includes("no se pudo") || message.includes("pertenece") ? "text-destructive" : "text-muted-foreground"}`}>{message}</p> : null}
       </div>
     </EditorDialog>
   );

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Plus, Store as StoreIcon } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Plus, Store as StoreIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,17 +11,15 @@ import { Input } from "@/components/ui/input";
 import { StoreAssets } from "@/components/dashboard/store-assets";
 import { StoreSocialFields } from "@/components/dashboard/store-social-fields";
 import { ConfirmSubmitButton } from "@/components/dashboard/confirm-submit-button";
+import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { createCategory, deleteCategory, updateCategory } from "@/modules/catalog/actions";
 import { getStoreConfigurationData } from "@/modules/catalog/service";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import {
-  createStoreDomain,
   deleteStore,
-  deleteStoreDomain,
   toggleStorePublished,
   updateStore,
-  verifyStoreDomain,
 } from "@/modules/stores/actions";
 import { getOwnedStore } from "@/modules/stores/service";
 
@@ -57,9 +55,10 @@ async function StoreAdminContent({ params }: StorePageProps) {
             <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               <StoreIcon className="size-7 text-primary" aria-hidden="true" /> {store.name}
             </h1>
-            <p className="mt-2 font-mono text-sm text-muted-foreground">
+            <Link href={`/catalog/${store.slug}${store.is_published ? "" : "?preview=1"}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 font-mono text-sm text-muted-foreground hover:text-primary">
               {store.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "catalogo.com"}
-            </p>
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </Link>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <ThemeToggle />
@@ -72,12 +71,16 @@ async function StoreAdminContent({ params }: StorePageProps) {
             >
               Editar catálogo
             </Link>
-            <form action={toggleStorePublished}>
+            <ActionFeedbackForm
+              action={toggleStorePublished}
+              successMessage={store.is_published ? "Tienda despublicada." : "Tienda publicada."}
+              errorMessage="No se pudo actualizar la publicación de la tienda."
+            >
               <input type="hidden" name="storeId" value={store.id} />
               <Button type="submit" className="w-full" variant={store.is_published ? "outline" : "default"}>
                 {store.is_published ? "Despublicar" : "Publicar tienda"}
               </Button>
-            </form>
+            </ActionFeedbackForm>
           </div>
         </header>
 
@@ -85,7 +88,6 @@ async function StoreAdminContent({ params }: StorePageProps) {
           <div className="mx-auto flex max-w-7xl gap-2 overflow-x-auto">
             {[
               ["store-settings", "Configuración"],
-              ["store-domains", "Dominios"],
               ["categories", `Categorías (${data.categories.length})`],
             ].map(([target, label]) => (
               <a key={target} href={`#${target}`} className="inline-flex min-h-9 min-w-max items-center justify-center rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
@@ -95,14 +97,13 @@ async function StoreAdminContent({ params }: StorePageProps) {
           </div>
         </nav>
 
-        <section className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-          <Card id="store-settings" className="scroll-mt-24">
+        <Card id="store-settings" className="scroll-mt-24">
             <CardHeader>
               <CardTitle className="text-lg">Identidad de tu tienda</CardTitle>
               <CardDescription>Identidad, descripción y dirección de tu catálogo.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <form action={updateStore} className="grid gap-4 md:grid-cols-2">
+              <ActionFeedbackForm action={updateStore} successMessage="Cambios de la tienda guardados." errorMessage="No se pudieron guardar los cambios. Revisa los datos e inténtalo nuevamente." className="grid gap-4 md:grid-cols-2">
                 <input type="hidden" name="storeId" value={store.id} />
                 <label className="grid gap-2 text-sm font-medium">Nombre<Input name="name" defaultValue={store.name} required maxLength={100} /></label>
                 <label className="grid gap-2 text-sm font-medium">Subdominio<Input name="slug" defaultValue={store.slug} required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
@@ -110,52 +111,12 @@ async function StoreAdminContent({ params }: StorePageProps) {
                 <label className="grid gap-1.5 text-sm">Moneda del catálogo<CurrencySelect name="currency" defaultValue={store.currency} required /></label>
                 <StoreSocialFields store={store} />
                 <div className="flex items-end"><Button type="submit" variant="outline" className="w-full sm:w-auto">Guardar cambios</Button></div>
-              </form>
+              </ActionFeedbackForm>
               <div className="grid gap-4 border-t border-border/70 pt-5 sm:grid-cols-2">
                 <StoreAssets storeId={store.id} logoUrl={store.logo_url} coverUrl={store.cover_url} />
               </div>
             </CardContent>
           </Card>
-
-          <Card id="store-domains" className="scroll-mt-24">
-            <CardHeader>
-              <CardTitle>Dominios personalizados</CardTitle>
-              <CardDescription>Agrega un registro TXT antes de solicitar la verificación.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form action={createStoreDomain} className="flex flex-col gap-2 sm:flex-row">
-                <input type="hidden" name="storeId" value={store.id} />
-                <Input name="domain" type="text" required placeholder="catalogo.ejemplo.com" />
-                <Button type="submit" className="w-full sm:w-auto"><Plus className="size-4" />Agregar</Button>
-              </form>
-              {data.domains.length ? data.domains.map((domain) => (
-                <div key={domain.id} className="space-y-3 rounded-xl border border-border/70 bg-background/70 p-4 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="break-all font-medium">{domain.domain}</span>
-                    <Badge variant={domain.is_verified ? "default" : "secondary"}>{domain.is_verified ? "Verificado" : "Pendiente"}</Badge>
-                  </div>
-                  {!domain.is_verified ? (
-                    <>
-                      <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-                        TXT _catalogo-verify.{domain.domain} → {domain.verification_token}
-                      </p>
-                      <form action={verifyStoreDomain} className="mt-3">
-                        <input type="hidden" name="storeId" value={store.id} />
-                        <input type="hidden" name="domainId" value={domain.id} />
-                        <Button type="submit" size="sm" variant="outline">Verificar DNS</Button>
-                      </form>
-                    </>
-                  ) : null}
-                  <form action={deleteStoreDomain} className="mt-2">
-                    <input type="hidden" name="storeId" value={store.id} />
-                    <input type="hidden" name="domainId" value={domain.id} />
-                    <Button type="submit" size="sm" variant="ghost">Eliminar dominio</Button>
-                  </form>
-                </div>
-              )) : <p className="text-sm text-muted-foreground">Aún no se agregaron dominios.</p>}
-            </CardContent>
-          </Card>
-        </section>
 
         <Card id="categories" className="scroll-mt-24">
           <CardHeader>
@@ -163,7 +124,7 @@ async function StoreAdminContent({ params }: StorePageProps) {
             <CardDescription>Organiza el catálogo y su orden de presentación.</CardDescription>
           </CardHeader>
           <CardContent className="grid items-start gap-5 lg:grid-cols-2">
-            <form action={createCategory} className="grid gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-4">
+            <ActionFeedbackForm action={createCategory} successMessage="Categoría agregada." errorMessage="No se pudo agregar la categoría. Revisa los datos e inténtalo nuevamente." resetOnSuccess className="grid gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-4">
               <input type="hidden" name="storeId" value={store.id} />
               <p className="text-sm font-semibold">¿Cómo quieres organizar tus productos?</p>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -171,11 +132,11 @@ async function StoreAdminContent({ params }: StorePageProps) {
                 <Button type="submit" className="w-full sm:w-auto"><Plus className="size-4" />Agregar</Button>
               </div>
               <p className="text-xs text-muted-foreground">El enlace y el orden se preparan automáticamente.</p>
-            </form>
+            </ActionFeedbackForm>
             <div className="space-y-3">
               {data.categories.map((category) => (
                 <div key={category.id} className="rounded-xl border border-border/70 bg-background/70 p-4">
-                  <form action={updateCategory} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
+                  <ActionFeedbackForm action={updateCategory} successMessage="Categoría actualizada." errorMessage="No se pudo actualizar la categoría." className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_100px_auto]">
                     <input type="hidden" name="storeId" value={store.id} />
                     <input type="hidden" name="categoryId" value={category.id} />
                     <Input name="name" defaultValue={category.name} required maxLength={80} aria-label={`Nombre de ${category.name}`} />
@@ -183,12 +144,12 @@ async function StoreAdminContent({ params }: StorePageProps) {
                     <Button type="submit" size="sm" variant="outline">Guardar</Button>
                     <input type="hidden" name="slug" value={category.slug} />
                     <input type="hidden" name="description" value={category.description ?? ""} />
-                  </form>
-                  <form action={deleteCategory} className="mt-3 border-t border-border/70 pt-2">
+                  </ActionFeedbackForm>
+                  <ActionFeedbackForm action={deleteCategory} successMessage="Categoría eliminada." errorMessage="No se pudo eliminar la categoría." className="mt-3 border-t border-border/70 pt-2">
                     <input type="hidden" name="storeId" value={store.id} />
                     <input type="hidden" name="categoryId" value={category.id} />
                     <ConfirmSubmitButton confirmation={`¿Eliminar la categoría “${category.name}”?`} size="sm" variant="ghost">Eliminar categoría</ConfirmSubmitButton>
-                  </form>
+                  </ActionFeedbackForm>
                 </div>
               ))}
               {!data.categories.length ? (
@@ -203,10 +164,10 @@ async function StoreAdminContent({ params }: StorePageProps) {
         <Card className="border-destructive/30">
           <CardHeader><CardTitle className="text-destructive">Zona de peligro</CardTitle></CardHeader>
           <CardContent>
-            <form action={deleteStore}>
+            <ActionFeedbackForm action={deleteStore} successMessage="Tienda eliminada." errorMessage="No se pudo eliminar la tienda." >
               <input type="hidden" name="storeId" value={store.id} />
               <ConfirmSubmitButton confirmation="¿Eliminar esta tienda y todo su catálogo? Esta acción no se puede deshacer." variant="destructive">Eliminar tienda y todo su catálogo</ConfirmSubmitButton>
-            </form>
+            </ActionFeedbackForm>
           </CardContent>
         </Card>
       </div>

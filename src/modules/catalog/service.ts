@@ -2,25 +2,23 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function getStoreConfigurationData(storeId: string) {
   const supabase = await createClient();
-  const [categoriesResult, domainsResult] = await Promise.all([
-    supabase.from("categories").select("*").eq("store_id", storeId).order("sort_order"),
-    supabase.from("store_domains").select("*").eq("store_id", storeId).order("created_at"),
-  ]);
-  if (categoriesResult.error) throw new Error(`No se pudieron cargar las categorías: ${categoriesResult.error.message}`);
-  if (domainsResult.error) throw new Error(`No se pudieron cargar los dominios: ${domainsResult.error.message}`);
-  return { categories: categoriesResult.data, domains: domainsResult.data };
+  const { data, error } = await supabase
+    .from("categories")
+    .select("*")
+    .eq("store_id", storeId)
+    .order("sort_order");
+  if (error) throw new Error(`No se pudieron cargar las categorías: ${error.message}`);
+  return { categories: data };
 }
 
 export async function getStoreManagementData(storeId: string) {
   const supabase = await createClient();
-  const [categoriesResult, productsResult, domainsResult] = await Promise.all([
+  const [categoriesResult, productsResult] = await Promise.all([
     supabase.from("categories").select("*").eq("store_id", storeId).order("sort_order"),
     supabase.from("products").select("*").eq("store_id", storeId).order("sort_order"),
-    supabase.from("store_domains").select("*").eq("store_id", storeId).order("created_at"),
   ]);
   if (categoriesResult.error) throw new Error(`No se pudieron cargar las categorías: ${categoriesResult.error.message}`);
   if (productsResult.error) throw new Error(`No se pudieron cargar los productos: ${productsResult.error.message}`);
-  if (domainsResult.error) throw new Error(`No se pudieron cargar los dominios: ${domainsResult.error.message}`);
 
   const productIds = productsResult.data.map((product) => product.id);
   const [imagesResult, assignmentsResult] = productIds.length
@@ -38,7 +36,6 @@ export async function getStoreManagementData(storeId: string) {
   return {
     categories: categoriesResult.data,
     products: productsResult.data,
-    domains: domainsResult.data,
     images: imagesResult.data,
     assignments: assignmentsResult.data,
   };

@@ -22,6 +22,7 @@ interface StorefrontViewProps {
   products: Product[];
   productImages: Array<Pick<ProductImage, "product_id" | "url" | "alt_text" | "is_primary" | "sort_order">>;
   filters?: { category?: string; q?: string };
+  previewMode?: boolean;
   editor?: StorefrontEditorActions;
 }
 
@@ -32,9 +33,19 @@ export function StorefrontView({
   products,
   productImages,
   filters = {},
+  previewMode = false,
   editor,
 }: StorefrontViewProps) {
-  const searchParams = filters.q ? `?q=${encodeURIComponent(filters.q)}` : "";
+  function getCatalogHref(extra: { category?: string } = {}) {
+    const params = new URLSearchParams();
+    if (extra.category) params.set("category", extra.category);
+    if (filters.q) params.set("q", filters.q);
+    if (previewMode || (editor && !store.is_published)) params.set("preview", "1");
+    const query = params.toString();
+    return `/catalog/${tenant}${query ? `?${query}` : ""}`;
+  }
+
+  const catalogHref = getCatalogHref();
 
   return (
     <div className="min-h-svh bg-muted/40">
@@ -104,9 +115,22 @@ export function StorefrontView({
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 sm:justify-end">
-            <p className="truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground">
-              {tenant}.catalogo.com
-            </p>
+            {editor || previewMode ? (
+              <Link
+                href={catalogHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
+                aria-label={`Abrir catálogo de ${store.name}`}
+              >
+                <span className="truncate">{tenant}.catalogo.com</span>
+                <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+              </Link>
+            ) : (
+              <p className="truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground">
+                {tenant}.catalogo.com
+              </p>
+            )}
             <ThemeToggle />
           </div>
         </header>
@@ -128,6 +152,7 @@ export function StorefrontView({
             />
           </label>
           {filters.category ? <input type="hidden" name="category" value={filters.category} /> : null}
+          {previewMode ? <input type="hidden" name="preview" value="1" /> : null}
           <button type={editor ? "button" : "submit"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90">
             <Search className="size-4 sm:hidden" aria-hidden="true" />
             <span>Buscar</span>
@@ -135,33 +160,35 @@ export function StorefrontView({
         </form>
 
         {categories.length || editor ? (
-          <div className="-mx-4 mt-6 flex items-center gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-            <nav aria-label="Categorías" className="flex min-w-0 gap-2">
-              {editor ? (
-                <span className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm">Todo</span>
-              ) : (
-                <Link href={`/catalog/${tenant}${searchParams}`} className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${!filters.category ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted"}`}>Todo</Link>
-              )}
-              {categories.map((category) => (
-                editor ? (
-                  <span key={category.id} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground">
-                    {category.name}
-                  </span>
+          <div className="-mx-4 mt-6 flex min-w-0 items-center gap-2 px-4 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+            <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-auto sm:overflow-visible">
+              <nav aria-label="Categorías" className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+                {editor ? (
+                  <span className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-primary bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm">Todo</span>
                 ) : (
-                  <Link
-                    key={category.id}
-                    href={`/catalog/${tenant}?category=${encodeURIComponent(category.slug)}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ""}`}
-                    className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${filters.category === category.slug ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted"}`}
-                  >
-                    {category.name}
-                  </Link>
-                )
-              ))}
-            </nav>
+                  <Link href={catalogHref} className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${!filters.category ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted"}`}>Todo</Link>
+                )}
+                {categories.map((category) => (
+                  editor ? (
+                    <span key={category.id} className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground">
+                      {category.name}
+                    </span>
+                  ) : (
+                    <Link
+                      key={category.id}
+                      href={getCatalogHref({ category: category.slug })}
+                      className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${filters.category === category.slug ? "border-primary bg-primary text-primary-foreground shadow-sm" : "border-border bg-background text-foreground hover:bg-muted"}`}
+                    >
+                      {category.name}
+                    </Link>
+                  )
+                ))}
+              </nav>
+            </div>
             {editor ? (
-              <button type="button" onClick={editor.onEditCategories} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-dashed border-border bg-background px-3 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-primary">
+              <button type="button" aria-label="Editar categorías" title="Editar categorías" onClick={editor.onEditCategories} className="inline-flex size-9 shrink-0 items-center justify-center gap-1 rounded-full border border-dashed border-border bg-background text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-primary sm:min-h-9 sm:w-auto sm:px-3">
                 <Pencil className="size-3" aria-hidden="true" />
-                Editar categorías
+                <span className="hidden sm:inline">Editar categorías</span>
               </button>
             ) : null}
           </div>
@@ -179,7 +206,7 @@ export function StorefrontView({
                 title={`Catálogo de ${store.name}`}
                 text={`Mira el catálogo completo de ${store.name}.`}
                 path={editor ? `/catalog/${tenant}` : undefined}
-                disabled={Boolean(editor && !store.is_published)}
+                disabled={Boolean((editor && !store.is_published) || previewMode)}
                 disabledMessage="Publica el catálogo para compartirlo."
               >
                 Compartir productos
@@ -233,7 +260,7 @@ export function StorefrontView({
                     {content}
                   </button>
                 ) : (
-                  <Link key={product.id} href={`/catalog/${tenant}/producto/${product.slug}`} className={className}>
+                  <Link key={product.id} href={`/catalog/${tenant}/producto/${product.slug}${previewMode ? "?preview=1" : ""}`} className={className}>
                     {content}
                   </Link>
                 );
@@ -258,7 +285,7 @@ export function StorefrontView({
                 Prueba con otra búsqueda o selecciona una categoría diferente.
               </p>
               {(filters.q || filters.category) ? (
-                <Link href={`/catalog/${tenant}`} className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">
+                <Link href={catalogHref} className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-primary hover:underline">
                   Ver todos los productos
                 </Link>
               ) : null}
