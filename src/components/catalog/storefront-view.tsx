@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ImagePlus, Pencil, Plus, Search, Store as StoreIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
+import { ROOT_DOMAIN } from "@/lib/domain";
 import type { Category, Product, ProductImage, Store } from "@/types";
 
 interface StorefrontEditorActions {
@@ -123,12 +124,12 @@ export function StorefrontView({
                 className="inline-flex min-w-0 items-center gap-1 truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-primary"
                 aria-label={`Abrir catálogo de ${store.name}`}
               >
-                <span className="truncate">{tenant}.catalogo.com</span>
+                <span className="truncate">{tenant}.{ROOT_DOMAIN}</span>
                 <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
               </Link>
             ) : (
               <p className="truncate rounded-full bg-muted px-3 py-1.5 font-mono text-xs text-muted-foreground">
-                {tenant}.catalogo.com
+                {tenant}.{ROOT_DOMAIN}
               </p>
             )}
             <ThemeToggle />

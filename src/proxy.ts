@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { ROOT_DOMAIN } from "@/lib/domain";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
@@ -15,9 +16,6 @@ export async function proxy(request: NextRequest) {
   if (!isPrivateOrAuthRoute) {
     const host = request.headers.get("host")?.toLowerCase().split(":")[0];
     if (host && !host.endsWith(".vercel.app")) {
-      const rootDomain = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "catalogo.com")
-        .toLowerCase()
-        .replace(/^\.+|\.+$/g, "");
       const reserved = new Set([
         "www", "app", "api", "admin", "dashboard", "auth", "login",
         "register", "catalog", "storefront",
@@ -27,8 +25,8 @@ export async function proxy(request: NextRequest) {
       if (host.endsWith(".localhost")) {
         const label = host.slice(0, -".localhost".length);
         if (label && !label.includes(".") && !reserved.has(label)) tenant = label;
-      } else if (host.endsWith(`.${rootDomain}`)) {
-        const label = host.slice(0, -(rootDomain.length + 1));
+      } else if (host.endsWith(`.${ROOT_DOMAIN}`)) {
+        const label = host.slice(0, -(ROOT_DOMAIN.length + 1));
         if (label && !label.includes(".") && !reserved.has(label)) tenant = label;
       }
 

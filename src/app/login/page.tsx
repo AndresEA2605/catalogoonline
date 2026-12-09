@@ -22,7 +22,6 @@ interface LoginPageProps {
 }
 
 const CALLBACK_ERRORS: Record<string, string> = {
-  oauth_error: "No se pudo completar la autenticación con Google.",
   auth_callback_failed:
     "El enlace de verificación o sesión expiró. Intenta iniciar sesión nuevamente.",
 };

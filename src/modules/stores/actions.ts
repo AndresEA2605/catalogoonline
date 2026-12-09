@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { ensureUserProfile } from "@/modules/profiles/service";
 import { requireOwnedStore } from "@/modules/stores/service";
+import { MEDIA_BUCKET } from "@/modules/media/constants";
 import { RESERVED_STORE_SLUGS, slugify, storeSchema } from "@/modules/stores/schemas";
 
 function readStoreInput(formData: FormData) {
@@ -123,19 +124,18 @@ export async function saveStoreImage(formData: FormData) {
   const storeId = String(formData.get("storeId") ?? "");
   const kind = String(formData.get("kind") ?? "");
   const storageKey = String(formData.get("storageKey") ?? "");
-  const publicUrl = String(formData.get("publicUrl") ?? "");
   const store = await requireOwnedStore(storeId, user.id);
-  if (!storageKey.startsWith(`${user.id}/${storeId}/`) || !["logo", "cover"].includes(kind)) {
+  if (kind !== "logo" && kind !== "cover") {
+    throw new Error("El tipo de imagen de tienda no es válido.");
+  }
+  if (!storageKey.startsWith(`${user.id}/${storeId}/store-${kind}/`)) {
     throw new Error("La imagen no pertenece a esta tienda.");
   }
-  const baseUrl = process.env.R2_PUBLIC_BASE_URL?.replace(/\/+$/, "");
-  if (!baseUrl || publicUrl !== `${baseUrl}/${storageKey}`) {
-    throw new Error("La URL pública de R2 no coincide con la configuración del servidor.");
-  }
   const supabase = await createClient();
+  const { data: publicUrl } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(storageKey);
   const { error } = await supabase
     .from("stores")
-    .update(kind === "logo" ? { logo_url: publicUrl } : { cover_url: publicUrl })
+    .update(kind === "logo" ? { logo_url: publicUrl.publicUrl } : { cover_url: publicUrl.publicUrl })
     .eq("id", store.id)
     .eq("owner_id", user.id);
   if (error) throw new Error(`No se pudo guardar la imagen de tienda: ${error.message}`);

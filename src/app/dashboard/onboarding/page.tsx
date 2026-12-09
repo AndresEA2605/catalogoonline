@@ -10,6 +10,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
+import { ROOT_DOMAIN } from "@/lib/domain";
 import { createStore } from "@/modules/stores/actions";
 import { getUserStores } from "@/modules/stores/service";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
@@ -78,7 +79,7 @@ async function OnboardingContent() {
               Dirección web de tu catálogo
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-stretch">
                 <Input name="slug" maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="flores-de-abril" className="rounded-r-none" />
-                <span className="flex items-center rounded-r-xl border border-l-0 border-input bg-muted px-3 text-xs text-muted-foreground sm:text-sm">.catalogo.com</span>
+                <span className="flex items-center rounded-r-xl border border-l-0 border-input bg-muted px-3 text-xs text-muted-foreground sm:text-sm">.{ROOT_DOMAIN}</span>
               </div>
               <span className="text-xs font-normal text-muted-foreground">
                 Solo minúsculas, números y guiones. Puedes cambiarla más adelante.

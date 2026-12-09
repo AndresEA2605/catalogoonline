@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { categorySchema, productSchema, purchaseLinkSchema, slugFromName } from "@/modules/catalog/schemas";
+import { MEDIA_BUCKET } from "@/modules/media/constants";
 import { requireOwnedStore } from "@/modules/stores/service";
 
 function parseOrThrow<T>(schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false; error: { issues: Array<{ message: string }> } } }, input: unknown): T {
@@ -263,14 +264,9 @@ export async function saveProductImage(formData: FormData) {
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
   const storageKey = field(formData, "storageKey");
-  const url = field(formData, "publicUrl");
   await requireOwnedStore(storeId, user.id);
   if (!storageKey.startsWith(`${user.id}/${storeId}/products/${productId}/`)) {
     throw new Error("La imagen no pertenece a este producto.");
-  }
-  const baseUrl = process.env.R2_PUBLIC_BASE_URL?.replace(/\/+$/, "");
-  if (!baseUrl || url !== `${baseUrl}/${storageKey}`) {
-    throw new Error("La URL pública de R2 no coincide con la configuración del servidor.");
   }
   const supabase = await createClient();
   const { data: product, error: productError } = await supabase
@@ -281,6 +277,7 @@ export async function saveProductImage(formData: FormData) {
     .maybeSingle();
   if (productError) throw new Error(`No se pudo validar el producto: ${productError.message}`);
   if (!product) throw new Error("El producto no pertenece a esta tienda.");
+  const { data: publicUrl } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(storageKey);
   const { data: currentImages, error: imagesError } = await supabase
     .from("product_images")
     .select("id")
@@ -289,7 +286,7 @@ export async function saveProductImage(formData: FormData) {
   const { error } = await supabase.from("product_images").insert({
     product_id: productId,
     storage_key: storageKey,
-    url,
+    url: publicUrl.publicUrl,
     alt_text: field(formData, "altText").trim() || null,
     sort_order: currentImages.length,
     is_primary: currentImages.length === 0,

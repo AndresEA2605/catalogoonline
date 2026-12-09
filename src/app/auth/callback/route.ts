@@ -6,13 +6,6 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = sanitizeRedirectPath(searchParams.get("next"));
-  const oauthError = searchParams.get("error");
-
-  if (oauthError) {
-    const loginUrl = new URL("/login", origin);
-    loginUrl.searchParams.set("error", "oauth_error");
-    return NextResponse.redirect(loginUrl);
-  }
 
   if (code) {
     const supabase = await createClient();

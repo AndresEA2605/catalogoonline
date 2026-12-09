@@ -6,7 +6,6 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { GoogleOAuthButton } from "@/components/auth/google-oauth-button";
 import { signInWithEmail, type AuthActionState } from "@/modules/auth/actions";
 
 interface LoginFormProps {
@@ -26,16 +25,6 @@ export function LoginForm({ nextPath = "/dashboard", initialError }: LoginFormPr
 
   return (
     <div className="space-y-6">
-      <GoogleOAuthButton nextPath={nextPath} />
-
-      <div className="flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 bg-border" />
-        <span className="shrink-0 text-xs uppercase tracking-wider text-muted-foreground">
-          o con tu correo
-        </span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
       {errorBanner ? (
         <div
           className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"

@@ -13,6 +13,7 @@ import { StoreSocialFields } from "@/components/dashboard/store-social-fields";
 import { ConfirmSubmitButton } from "@/components/dashboard/confirm-submit-button";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ROOT_DOMAIN } from "@/lib/domain";
 import { createCategory, deleteCategory, updateCategory } from "@/modules/catalog/actions";
 import { getStoreConfigurationData } from "@/modules/catalog/service";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
@@ -56,7 +57,7 @@ async function StoreAdminContent({ params }: StorePageProps) {
               <StoreIcon className="size-7 text-primary" aria-hidden="true" /> {store.name}
             </h1>
             <Link href={`/catalog/${store.slug}${store.is_published ? "" : "?preview=1"}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 font-mono text-sm text-muted-foreground hover:text-primary">
-              {store.slug}.{process.env.NEXT_PUBLIC_ROOT_DOMAIN || "catalogo.com"}
+              {store.slug}.{ROOT_DOMAIN}
               <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
