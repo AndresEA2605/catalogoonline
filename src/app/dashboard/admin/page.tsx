@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
-import { ShieldCheck, Store, Users } from "lucide-react";
+import { PencilLine, ShieldCheck, Store, Users } from "lucide-react";
 import { AdminAccountsPanel } from "@/components/admin/admin-accounts-panel";
 import { AdminMobileMenu } from "@/components/admin/admin-mobile-menu";
+import { AdminStoreDelete } from "@/components/admin/admin-store-delete";
 import { AccountPasswordReset } from "@/components/admin/account-password-reset";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
@@ -73,7 +74,7 @@ async function AdminDashboardContent() {
           </CardContent>
         </Card>
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <Card id="create-store" size="sm" className="scroll-mt-20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -179,7 +180,7 @@ async function AdminDashboardContent() {
         <Card id="stores" size="sm" className="scroll-mt-20">
           <CardHeader>
             <CardTitle>Tiendas <Badge variant="secondary">{stores.length}</Badge></CardTitle>
-            <CardDescription>Publica o despublica los catálogos asociados a cada perfil.</CardDescription>
+            <CardDescription>Edita el contenido de cada catálogo y controla su publicación.</CardDescription>
           </CardHeader>
           <CardContent>
             {stores.length ? (
@@ -187,16 +188,25 @@ async function AdminDashboardContent() {
                 {stores.map((store) => {
                   const owner = profilesById.get(store.owner_id);
                   return (
-                    <li key={store.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/70 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{store.name}</p>
-                        <p className="truncate font-mono text-xs text-muted-foreground">/catalog/{store.slug}</p>
-                        <p className="mt-1 truncate text-xs text-muted-foreground">{owner?.email ?? "Perfil no disponible"}</p>
-                      </div>
-                      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end">
-                        <Badge variant={store.is_published ? "default" : "secondary"}>
+                    <li key={store.id} className="min-w-0 rounded-xl border border-border/70 p-3 sm:p-4">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{store.name}</p>
+                          <p className="truncate font-mono text-xs text-muted-foreground">/catalog/{store.slug}</p>
+                          <p className="mt-1 truncate text-xs text-muted-foreground">{owner?.email ?? "Perfil no disponible"}</p>
+                        </div>
+                        <Badge className="shrink-0" variant={store.is_published ? "default" : "secondary"}>
                           {store.is_published ? "Publicada" : "Borrador"}
                         </Badge>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <Link
+                          href={`/dashboard/stores/${store.id}/setup/catalog`}
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+                        >
+                          <PencilLine className="size-3.5" aria-hidden="true" />
+                          Editar catálogo
+                        </Link>
                         <ActionFeedbackForm
                           action={setAdminStorePublication}
                           successMessage={store.is_published ? "Tienda despublicada." : "Tienda publicada."}
@@ -205,10 +215,15 @@ async function AdminDashboardContent() {
                         >
                           <input type="hidden" name="storeId" value={store.id} />
                           <input type="hidden" name="isPublished" value={String(!store.is_published)} />
-                          <Button type="submit" variant="outline" size="sm">
+                          <Button type="submit" variant="outline" size="sm" className="w-full">
                             {store.is_published ? "Despublicar" : "Publicar"}
                           </Button>
                         </ActionFeedbackForm>
+                        <AdminStoreDelete
+                          storeId={store.id}
+                          storeName={store.name}
+                          storeSlug={store.slug}
+                        />
                       </div>
                     </li>
                   );

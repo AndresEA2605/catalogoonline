@@ -3,7 +3,10 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdminUser, requireAuthenticatedUser } from "@/modules/auth/service";
-import { requireOwnedStore } from "@/modules/stores/service";
+import {
+  requireOwnedStore,
+  requireStoreEditorAccess,
+} from "@/modules/stores/service";
 import { publicCatalogSlugTag, publicStoreTag } from "@/modules/catalog/cache-tags";
 import { mediaUrlForStorageKey } from "@/modules/media/urls";
 import { RESERVED_STORE_SLUGS, slugify, storeDesignSchema, storeSchema } from "@/modules/stores/schemas";
@@ -110,9 +113,8 @@ export async function setAdminStorePublication(formData: FormData) {
 export async function updateStore(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = String(formData.get("storeId") ?? "");
-  const current = await requireOwnedStore(storeId, user.id);
+  const { store: current, supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = readStoreInput(formData);
-  const supabase = await createClient();
 
   if (current.slug !== input.slug) {
     const { data: existing, error: lookupError } = await supabase
@@ -129,10 +131,11 @@ export async function updateStore(formData: FormData) {
     .from("stores")
     .update(toStoreRecord(input))
     .eq("id", storeId)
-    .eq("owner_id", user.id);
+    .eq("owner_id", current.owner_id);
   if (error) throw new Error(`No se pudo actualizar la tienda: ${error.message}`);
   invalidatePublicStore(storeId, current.slug, input.slug);
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/admin");
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
   revalidatePath(`/catalog/${current.slug}`);
@@ -177,21 +180,20 @@ export async function saveStoreImage(formData: FormData) {
   const storeId = String(formData.get("storeId") ?? "");
   const kind = String(formData.get("kind") ?? "");
   const storageKey = String(formData.get("storageKey") ?? "");
-  const store = await requireOwnedStore(storeId, user.id);
+  const { store, supabase } = await requireStoreEditorAccess(storeId, user.id);
   if (kind !== "logo" && kind !== "cover") {
     throw new Error("El tipo de imagen de tienda no es válido.");
   }
-  const expectedPrefix = `${user.id}/${storeId}/store-${kind}/`;
+  const expectedPrefix = `${store.owner_id}/${storeId}/store-${kind}/`;
   if (!storageKey.startsWith(expectedPrefix)) {
     throw new Error("La imagen no pertenece a esta tienda.");
   }
   const mediaUrl = mediaUrlForStorageKey(storageKey);
-  const supabase = await createClient();
   const { error } = await supabase
     .from("stores")
     .update(kind === "logo" ? { logo_url: mediaUrl } : { cover_url: mediaUrl })
     .eq("id", store.id)
-    .eq("owner_id", user.id);
+    .eq("owner_id", store.owner_id);
   if (error) throw new Error(`No se pudo guardar la imagen de tienda: ${error.message}`);
   invalidatePublicStore(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
@@ -202,7 +204,7 @@ export async function saveStoreImage(formData: FormData) {
 export async function updateStoreDesign(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = String(formData.get("storeId") ?? "");
-  const store = await requireOwnedStore(storeId, user.id);
+  const { store, supabase } = await requireStoreEditorAccess(storeId, user.id);
   const parsed = storeDesignSchema.safeParse({
     coverPositionX: formData.get("coverPositionX"),
     coverPositionY: formData.get("coverPositionY"),
@@ -224,7 +226,6 @@ export async function updateStoreDesign(formData: FormData) {
     throw new Error(parsed.error.issues[0]?.message ?? "Las opciones de diseño no son válidas.");
   }
 
-  const supabase = await createClient();
   const { error } = await supabase
     .from("stores")
     .update({
@@ -245,7 +246,7 @@ export async function updateStoreDesign(formData: FormData) {
       subtitle_font: parsed.data.subtitleFont,
     })
     .eq("id", store.id)
-    .eq("owner_id", user.id);
+    .eq("owner_id", store.owner_id);
   if (error) throw new Error(`No se pudo guardar el diseño del catálogo: ${error.message}`);
 
   invalidatePublicStore(storeId);

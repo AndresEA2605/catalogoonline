@@ -1,6 +1,10 @@
 import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { requireAdminUser } from "@/modules/auth/service";
 import { getMediaUrl } from "@/modules/media/urls";
+import type { Database } from "@/types/database.types";
 
 export async function getStoreConfigurationData(storeId: string) {
   const supabase = await createClient();
@@ -13,8 +17,10 @@ export async function getStoreConfigurationData(storeId: string) {
   return { categories: data };
 }
 
-export const getStoreManagementData = cache(async (storeId: string) => {
-  const supabase = await createClient();
+async function loadStoreManagementData(
+  storeId: string,
+  supabase: SupabaseClient<Database>
+) {
   const [categoriesResult, productsResult] = await Promise.all([
     supabase.from("categories").select("*").eq("store_id", storeId).order("sort_order"),
     supabase.from("products").select("*").eq("store_id", storeId).order("sort_order"),
@@ -44,4 +50,14 @@ export const getStoreManagementData = cache(async (storeId: string) => {
     })),
     assignments: assignmentsResult.data,
   };
+}
+
+export const getStoreManagementData = cache(async (storeId: string) => {
+  const supabase = await createClient();
+  return loadStoreManagementData(storeId, supabase);
+});
+
+export const getAdminStoreManagementData = cache(async (storeId: string) => {
+  await requireAdminUser();
+  return loadStoreManagementData(storeId, createAdminClient());
 });

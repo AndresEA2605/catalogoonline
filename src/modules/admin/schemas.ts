@@ -34,3 +34,15 @@ export const resetAccountPasswordSchema = z
     message: "Las contraseñas no coinciden.",
     path: ["confirmPassword"],
   });
+
+export const deleteAdminStoreSchema = z.object({
+  storeId: z.string().uuid("La tienda seleccionada no es válida."),
+  confirmSlug: z
+    .string()
+    .trim()
+    .min(1, "Escribe el slug de la tienda para confirmar.")
+    .max(48, "El slug de la tienda no es válido."),
+  confirm: z.string().refine((value) => value === "on", {
+    message: "Confirma que entiendes que esta acción es permanente.",
+  }),
+});

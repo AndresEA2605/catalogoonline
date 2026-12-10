@@ -1,13 +1,16 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { categorySchema, productSchema, purchaseLinkSchema, slugFromName } from "@/modules/catalog/schemas";
 import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
 import { publicCatalogTag } from "@/modules/catalog/cache-tags";
 import { mediaUrlForStorageKey } from "@/modules/media/urls";
-import { requireOwnedStore } from "@/modules/stores/service";
+import { requireStoreEditorAccess } from "@/modules/stores/service";
+import type { Database } from "@/types/database.types";
+
+type StoreEditorClient = SupabaseClient<Database>;
 
 function parseOrThrow<T>(schema: { safeParse: (input: unknown) => { success: true; data: T } | { success: false; error: { issues: Array<{ message: string }> } } }, input: unknown): T {
   const parsed = schema.safeParse(input);
@@ -36,9 +39,8 @@ function parseCategory(formData: FormData) {
 export async function createCategory(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
-  await requireOwnedStore(storeId, user.id);
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseCategory(formData);
-  const supabase = await createClient();
   const { error } = await supabase.from("categories").insert({
     store_id: storeId,
     name: input.name,
@@ -56,9 +58,8 @@ export async function updateCategory(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const categoryId = field(formData, "categoryId");
-  await requireOwnedStore(storeId, user.id);
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseCategory(formData);
-  const supabase = await createClient();
   const { error } = await supabase.from("categories").update({
     name: input.name,
     slug: input.slug,
@@ -75,8 +76,7 @@ export async function deleteCategory(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const categoryId = field(formData, "categoryId");
-  await requireOwnedStore(storeId, user.id);
-  const supabase = await createClient();
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const { error } = await supabase.from("categories").delete().eq("id", categoryId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo eliminar la categoría: ${error.message}`);
   invalidatePublicCatalog(storeId);
@@ -104,11 +104,11 @@ function parseProduct(formData: FormData) {
 
 async function validateCategoryAssignments(
   storeId: string,
-  categoryIds: string[]
+  categoryIds: string[],
+  supabase: StoreEditorClient
 ) {
   const uniqueIds = [...new Set(categoryIds)];
   if (!uniqueIds.length) return uniqueIds;
-  const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
     .select("id")
@@ -119,8 +119,11 @@ async function validateCategoryAssignments(
   return uniqueIds;
 }
 
-async function persistAssignments(productId: string, categoryIds: string[]) {
-  const supabase = await createClient();
+async function persistAssignments(
+  productId: string,
+  categoryIds: string[],
+  supabase: StoreEditorClient
+) {
   const { error: deleteError } = await supabase.from("product_categories").delete().eq("product_id", productId);
   if (deleteError) throw new Error(`No se pudieron actualizar las categorías del producto: ${deleteError.message}`);
   if (!categoryIds.length) return;
@@ -133,10 +136,9 @@ async function persistAssignments(productId: string, categoryIds: string[]) {
 async function createProductRecord(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
-  await requireOwnedStore(storeId, user.id);
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseProduct(formData);
-  const categoryIds = await validateCategoryAssignments(storeId, input.categoryIds);
-  const supabase = await createClient();
+  const categoryIds = await validateCategoryAssignments(storeId, input.categoryIds, supabase);
   const { data, error } = await supabase.from("products").insert({
     store_id: storeId,
     name: input.name,
@@ -149,7 +151,7 @@ async function createProductRecord(formData: FormData) {
     sort_order: input.sortOrder,
   }).select("id").single();
   if (error) throw new Error(`No se pudo crear el producto: ${error.message}`);
-  await persistAssignments(data.id, categoryIds);
+  await persistAssignments(data.id, categoryIds, supabase);
   invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup`);
@@ -169,10 +171,17 @@ export async function updateProduct(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
-  await requireOwnedStore(storeId, user.id);
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseProduct(formData);
-  const categoryIds = await validateCategoryAssignments(storeId, input.categoryIds);
-  const supabase = await createClient();
+  const categoryIds = await validateCategoryAssignments(storeId, input.categoryIds, supabase);
+  const { data: product, error: productLookupError } = await supabase
+    .from("products")
+    .select("id")
+    .eq("id", productId)
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (productLookupError) throw new Error(`No se pudo validar el producto: ${productLookupError.message}`);
+  if (!product) throw new Error("El producto no pertenece a esta tienda.");
   const { error } = await supabase.from("products").update({
     name: input.name,
     slug: input.slug,
@@ -184,7 +193,7 @@ export async function updateProduct(formData: FormData) {
     sort_order: input.sortOrder,
   }).eq("id", productId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo actualizar el producto: ${error.message}`);
-  await persistAssignments(productId, categoryIds);
+  await persistAssignments(productId, categoryIds, supabase);
   invalidatePublicCatalog(storeId);
   revalidatePath(`/dashboard/stores/${storeId}`);
   revalidatePath(`/dashboard/stores/${storeId}/setup/catalog`);
@@ -194,8 +203,7 @@ export async function deleteProduct(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
-  await requireOwnedStore(storeId, user.id);
-  const supabase = await createClient();
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const { error } = await supabase.from("products").delete().eq("id", productId).eq("store_id", storeId);
   if (error) throw new Error(`No se pudo eliminar el producto: ${error.message}`);
   invalidatePublicCatalog(storeId);
@@ -207,14 +215,13 @@ export async function addPurchaseLink(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
-  await requireOwnedStore(storeId, user.id);
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseOrThrow(purchaseLinkSchema, {
     label: field(formData, "label"),
     url: field(formData, "url"),
     platform: field(formData, "platform").trim() || null,
     sortOrder: field(formData, "sortOrder") || "0",
   });
-  const supabase = await createClient();
   const { data: product, error: productError } = await supabase.from("products").select("id").eq("id", productId).eq("store_id", storeId).maybeSingle();
   if (productError) throw new Error(`No se pudo validar el producto: ${productError.message}`);
   if (!product) throw new Error("El producto no pertenece a esta tienda.");
@@ -235,14 +242,13 @@ export async function updatePurchaseLink(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const linkId = field(formData, "linkId");
-  await requireOwnedStore(storeId, user.id);
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseOrThrow(purchaseLinkSchema, {
     label: field(formData, "label"),
     url: field(formData, "url"),
     platform: field(formData, "platform").trim() || null,
     sortOrder: field(formData, "sortOrder") || "0",
   });
-  const supabase = await createClient();
   const { data: link, error: lookupError } = await supabase
     .from("purchase_links")
     .select("id, product_id")
@@ -278,12 +284,11 @@ export async function saveProductImage(formData: FormData) {
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
   const storageKey = field(formData, "storageKey");
-  await requireOwnedStore(storeId, user.id);
-  const expectedPrefix = `${user.id}/${storeId}/products/${productId}/`;
+  const { store, supabase } = await requireStoreEditorAccess(storeId, user.id);
+  const expectedPrefix = `${store.owner_id}/${storeId}/products/${productId}/`;
   if (!storageKey.startsWith(expectedPrefix)) {
     throw new Error("La imagen no pertenece a este producto.");
   }
-  const supabase = await createClient();
   const { data: product, error: productError } = await supabase
     .from("products")
     .select("id")
@@ -320,8 +325,7 @@ export async function deletePurchaseLink(formData: FormData) {
   const user = await requireAuthenticatedUser();
   const storeId = field(formData, "storeId");
   const linkId = field(formData, "linkId");
-  await requireOwnedStore(storeId, user.id);
-  const supabase = await createClient();
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const { data: link, error: lookupError } = await supabase.from("purchase_links").select("id, product_id").eq("id", linkId).maybeSingle();
   if (lookupError) throw new Error(`No se pudo cargar el enlace: ${lookupError.message}`);
   if (!link) throw new Error("No se encontró el enlace.");
@@ -340,8 +344,7 @@ export async function updateProductImage(formData: FormData) {
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
   const imageId = field(formData, "imageId");
-  await requireOwnedStore(storeId, user.id);
-  const supabase = await createClient();
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const { data: product, error: productError } = await supabase.from("products").select("id").eq("id", productId).eq("store_id", storeId).maybeSingle();
   if (productError) throw new Error(`No se pudo validar el producto: ${productError.message}`);
   if (!product) throw new Error("El producto no pertenece a esta tienda.");
@@ -370,8 +373,7 @@ export async function setPrimaryProductImage(formData: FormData) {
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
   const imageId = field(formData, "imageId");
-  await requireOwnedStore(storeId, user.id);
-  const supabase = await createClient();
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const { data: product, error: productError } = await supabase.from("products").select("id").eq("id", productId).eq("store_id", storeId).maybeSingle();
   if (productError) throw new Error(`No se pudo validar el producto: ${productError.message}`);
   if (!product) throw new Error("El producto no pertenece a esta tienda.");
@@ -397,8 +399,7 @@ export async function deleteProductImage(formData: FormData) {
   const storeId = field(formData, "storeId");
   const productId = field(formData, "productId");
   const imageId = field(formData, "imageId");
-  await requireOwnedStore(storeId, user.id);
-  const supabase = await createClient();
+  const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const { data: product, error: productError } = await supabase.from("products").select("id").eq("id", productId).eq("store_id", storeId).maybeSingle();
   if (productError) throw new Error(`No se pudo validar el producto: ${productError.message}`);
   if (!product) throw new Error("El producto no pertenece a esta tienda.");

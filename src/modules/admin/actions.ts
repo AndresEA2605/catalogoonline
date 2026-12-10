@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getPublicSupabaseEnv } from "@/lib/env";
@@ -9,8 +9,14 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdminUser } from "@/modules/auth/service";
 import {
   createAdminAccountSchema,
+  deleteAdminStoreSchema,
   resetAccountPasswordSchema,
 } from "@/modules/admin/schemas";
+import {
+  publicCatalogSlugTag,
+  publicCatalogTag,
+  publicStoreTag,
+} from "@/modules/catalog/cache-tags";
 import type { Database } from "@/types/database.types";
 
 export interface AdminAccountActionState {
@@ -18,6 +24,11 @@ export interface AdminAccountActionState {
   success?: string;
   warning?: string;
   fieldErrors?: Record<string, string>;
+}
+
+export interface AdminStoreDeleteActionState {
+  error?: string;
+  success?: string;
 }
 
 function extractFieldErrors(
@@ -214,4 +225,77 @@ export async function resetAccountPassword(
         success: "Contraseña actualizada y sesiones de todos los dispositivos revocadas.",
         warning: "Los tokens de acceso ya emitidos pueden seguir válidos hasta que expiren.",
       };
+}
+
+export async function deleteAdminStore(
+  _previousState: AdminStoreDeleteActionState,
+  formData: FormData
+): Promise<AdminStoreDeleteActionState> {
+  await requireAdminUser();
+  void _previousState;
+
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return {
+      error: "La eliminación de tiendas no está configurada en el servidor.",
+    };
+  }
+
+  const parsed = deleteAdminStoreSchema.safeParse({
+    storeId: formData.get("storeId"),
+    confirmSlug: formData.get("confirmSlug"),
+    confirm: formData.get("confirm"),
+  });
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        "Confirma los datos antes de eliminar.",
+    };
+  }
+
+  const adminClient = createAdminClient();
+  const { data: store, error: storeError } = await adminClient
+    .from("stores")
+    .select("id, owner_id, slug")
+    .eq("id", parsed.data.storeId)
+    .maybeSingle();
+
+  if (storeError) {
+    return { error: `No se pudo validar la tienda: ${storeError.message}` };
+  }
+  if (!store) {
+    return { error: "La tienda ya no existe o no se pudo encontrar." };
+  }
+  if (parsed.data.confirmSlug !== store.slug) {
+    return {
+      error: "El slug no coincide. Revisa la tienda y vuelve a intentarlo.",
+    };
+  }
+
+  const { data: deletedStore, error: deleteError } = await adminClient
+    .from("stores")
+    .delete()
+    .eq("id", store.id)
+    .eq("owner_id", store.owner_id)
+    .select("id")
+    .maybeSingle();
+
+  if (deleteError) {
+    return { error: `No se pudo eliminar la tienda: ${deleteError.message}` };
+  }
+  if (!deletedStore) {
+    return {
+      error:
+        "La tienda cambió antes de eliminarse. Actualiza el panel e inténtalo de nuevo.",
+    };
+  }
+
+  updateTag(publicStoreTag(store.id));
+  updateTag(publicCatalogTag(store.id));
+  updateTag(publicCatalogSlugTag(store.slug));
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(`/catalog/${store.slug}`);
+
+  return { success: `La tienda “${store.slug}” y su catálogo se eliminaron.` };
 }

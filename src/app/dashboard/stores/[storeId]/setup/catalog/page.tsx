@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { io } from "next/cache";
 import { CatalogEditor } from "@/components/dashboard/catalog-editor";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
-import { getStoreManagementData } from "@/modules/catalog/service";
-import { getOwnedStore } from "@/modules/stores/service";
+import {
+  getAdminStoreManagementData,
+  getStoreManagementData,
+} from "@/modules/catalog/service";
+import { getStoreEditorAccess } from "@/modules/stores/service";
 
 type CatalogEditorPageProps = { params: Promise<{ storeId: string }> };
 
@@ -18,19 +21,22 @@ async function CatalogEditorContent({ params }: CatalogEditorPageProps) {
   await io();
   const { storeId } = await params;
   const user = await requireAuthenticatedUser();
-  const store = await getOwnedStore(storeId, user.id);
-  if (!store) notFound();
+  const access = await getStoreEditorAccess(storeId, user.id);
+  if (!access) notFound();
 
-  const data = await getStoreManagementData(store.id);
+  const data = access.isAdmin
+    ? await getAdminStoreManagementData(storeId)
+    : await getStoreManagementData(storeId);
 
   return (
     <main className="min-h-svh">
       <CatalogEditor
-        store={store}
+        store={access.store}
         products={data.products}
         images={data.images}
         categories={data.categories}
         assignments={data.assignments}
+        isAdmin={access.isAdmin}
       />
     </main>
   );

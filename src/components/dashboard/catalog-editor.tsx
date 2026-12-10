@@ -40,6 +40,7 @@ interface CatalogEditorProps {
   images: ProductImage[];
   categories: Category[];
   assignments: ProductCategory[];
+  isAdmin: boolean;
 }
 
 type Panel =
@@ -92,7 +93,7 @@ function EditorDialog({
   );
 }
 
-export function CatalogEditor({ store, products, images, categories, assignments }: CatalogEditorProps) {
+export function CatalogEditor({ store, products, images, categories, assignments, isAdmin }: CatalogEditorProps) {
   const router = useRouter();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [designPreview, setDesignPreview] = useState<StoreDesign | null>(null);
@@ -109,7 +110,7 @@ export function CatalogEditor({ store, products, images, categories, assignments
     >
       <div className="mx-auto max-w-7xl space-y-4 sm:space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 shadow-sm sm:px-5">
-          <Link href={`/dashboard/stores/${store.id}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+          <Link href={isAdmin ? "/dashboard/admin" : `/dashboard/stores/${store.id}`} className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="size-4" aria-hidden="true" />
             Volver al panel
           </Link>
