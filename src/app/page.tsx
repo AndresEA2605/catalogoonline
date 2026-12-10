@@ -13,6 +13,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { InviteSessionRedirect } from "@/components/auth/invite-session-redirect";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
@@ -164,9 +165,12 @@ export default function HomePage() {
               { icon: Layers, title: "Tu propia dirección", text: "Comparte un enlace corto y fácil de recordar." },
               { icon: ShieldCheck, title: "Compra a tu manera", text: "Conecta WhatsApp, redes y tus canales externos." },
             ].map(({ icon: Icon, title, text }) => (
-              <Card key={title} className="transition-shadow hover:shadow-md">
+              <Card
+                key={title}
+                className="group relative overflow-hidden border-border/70 bg-gradient-to-br from-card via-card to-primary/[0.04] transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-xl hover:shadow-primary/5"
+              >
                 <CardContent className="flex gap-4 p-5 sm:p-6">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-105">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <div className="space-y-1">
@@ -178,10 +182,45 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+
+        <section className="relative mt-10 overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/40 p-6 shadow-sm sm:mt-14 sm:p-9 lg:p-10">
+          <div className="pointer-events-none absolute -right-20 -top-28 size-72 rounded-full bg-primary/10 blur-3xl" />
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                Da el siguiente paso
+              </p>
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                ¿Listo para poner tu catálogo en línea?
+              </h2>
+              <p className="text-sm leading-6 text-muted-foreground sm:text-base">
+                Cuéntanos sobre tu negocio y te ayudamos a activar tu vitrina digital.
+              </p>
+              <p className="text-sm leading-6 text-muted-foreground">
+                También puedes{" "}
+                <Link className="font-medium text-primary underline underline-offset-4" href="/solicitudes">
+                  enviar una solicitud con radicado y leer el aviso de privacidad
+                </Link>{" "}
+                antes de compartir tus datos.
+              </p>
+            </div>
+            <a
+              href="https://wa.me/573506324641?text=Hola%2C%20quiero%20activar%20mi%20cat%C3%A1logo%20en%20CATALOGO."
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({
+                size: "lg",
+                className: "shrink-0 bg-[#25D366] text-[#052e16] hover:bg-[#1fbd5b]",
+              })}
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              Hablar por WhatsApp
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
       </main>
-      <footer className="border-t border-border/70 px-4 py-6 text-center text-xs text-muted-foreground">
-        CATALOGO · Tu negocio, en una vitrina digital.
-      </footer>
+      <LegalFooter />
     </div>
   );
 }

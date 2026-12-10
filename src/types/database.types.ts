@@ -9,6 +9,45 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      legal_requests: {
+        Row: {
+          id: string;
+          ticket_code: string;
+          full_name: string;
+          email: string;
+          request_type: "personal_data" | "consumer" | "service" | "security" | "other";
+          message: string;
+          privacy_notice_version: string;
+          status: "received" | "in_review" | "responded" | "closed";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_code?: string;
+          full_name: string;
+          email: string;
+          request_type: "personal_data" | "consumer" | "service" | "security" | "other";
+          message: string;
+          privacy_notice_version: string;
+          status?: "received" | "in_review" | "responded" | "closed";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          ticket_code?: string;
+          full_name?: string;
+          email?: string;
+          request_type?: "personal_data" | "consumer" | "service" | "security" | "other";
+          message?: string;
+          privacy_notice_version?: string;
+          status?: "received" | "in_review" | "responded" | "closed";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;

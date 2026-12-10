@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Phone, Store as StoreIcon } from "lucide-react";
@@ -222,6 +223,7 @@ async function ProductContent({ params, searchParams }: ProductPageProps) {
           Catálogo digital de {store.name}
         </footer>
       </div>
+      <LegalFooter compact />
     </main>
   );
 }

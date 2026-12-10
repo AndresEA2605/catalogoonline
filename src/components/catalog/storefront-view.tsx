@@ -6,8 +6,9 @@ import { ArrowUpRight, ImagePlus, MessageCircle, Pencil, Plus, Search, Store as 
 import { ShareLinkButton } from "@/components/catalog/share-link-button";
 import { InstagramGlyph } from "@/components/catalog/instagram-glyph";
 import { ProductImageCarousel } from "@/components/catalog/product-image-carousel";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import { getStoreThemeStyle, STORE_FONTS, type StoreDesign } from "@/modules/stores/design";
-import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
+import { MAX_PRODUCT_IMAGES, MAX_STORE_PRODUCTS } from "@/modules/catalog/constants";
 import type { Category, Product, ProductImage, Store } from "@/types";
 
 interface StorefrontEditorActions {
@@ -355,7 +356,7 @@ export function StorefrontView({
                   </article>
                 );
               })}
-              {editor ? (
+              {editor && products.length < MAX_STORE_PRODUCTS ? (
                 <button type="button" onClick={editor.onCreateProduct} className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center transition-colors hover:border-primary/40 hover:bg-primary/5">
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <Plus className="size-5" aria-hidden="true" />
@@ -363,6 +364,10 @@ export function StorefrontView({
                   <span className="font-semibold">Agregar producto</span>
                   <span className="text-sm text-muted-foreground">Se verá directamente en tu catálogo</span>
                 </button>
+              ) : editor ? (
+                <p className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center text-sm leading-6 text-muted-foreground" role="status">
+                  Este catálogo alcanzó el límite de {MAX_STORE_PRODUCTS} productos. Elimina uno para agregar otro.
+                </p>
               ) : null}
             </div>
           ) : (
@@ -383,6 +388,7 @@ export function StorefrontView({
           )}
         </section>
       </div>
+      <LegalFooter compact />
     </div>
   );
 }

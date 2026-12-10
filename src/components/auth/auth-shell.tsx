@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LegalFooter } from "@/components/legal/legal-footer";
 
 interface AuthShellProps {
   title: string;
@@ -98,6 +99,9 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
             Volver al inicio
           </Link>
         </section>
+      </div>
+      <div className="mx-auto mt-8 w-full max-w-6xl">
+        <LegalFooter compact />
       </div>
     </main>
   );

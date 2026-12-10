@@ -8,6 +8,7 @@ import { SignOutButton } from "@/components/dashboard/sign-out-button";
 import { StoresSection } from "@/components/dashboard/stores-section";
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { getUserProfile } from "@/modules/profiles/service";
 import { getUserStores } from "@/modules/stores/service";
@@ -68,10 +69,7 @@ async function DashboardContent() {
 
         <Separator />
 
-        <footer className="flex flex-col gap-1 border-t border-border/70 pt-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>CATALOGO · Plataforma multi-tienda de catálogos digitales</span>
-          <span>Panel privado de vendedor</span>
-        </footer>
+        <LegalFooter compact />
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { MessageCircle, Store } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import { getUserStores } from "@/modules/stores/service";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 
@@ -51,6 +52,7 @@ async function OnboardingContent() {
           </a>
         </div>
       </section>
+      <LegalFooter compact />
     </main>
   );
 }

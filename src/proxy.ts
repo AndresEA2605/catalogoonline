@@ -19,8 +19,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/register" ||
     pathname === "/auth" ||
     pathname.startsWith("/auth/");
+  const isLegalRoute = ["/terminos", "/privacidad", "/seguridad", "/solicitudes"].includes(pathname);
 
-  if (!isPrivateOrAuthRoute) {
+  if (!isPrivateOrAuthRoute && !isLegalRoute) {
     const host = request.headers.get("host")?.toLowerCase().split(":")[0];
     if (host && !host.endsWith(".vercel.app")) {
       const reserved = new Set([

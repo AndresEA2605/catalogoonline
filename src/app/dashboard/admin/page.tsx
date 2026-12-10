@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
-import { PencilLine, ShieldCheck, Store, Users } from "lucide-react";
+import { ClipboardList, PencilLine, ShieldCheck, Store, Users } from "lucide-react";
 import { AdminAccountsPanel } from "@/components/admin/admin-accounts-panel";
 import { AdminMobileMenu } from "@/components/admin/admin-mobile-menu";
 import { AdminStoreDelete } from "@/components/admin/admin-store-delete";
 import { AccountPasswordReset } from "@/components/admin/account-password-reset";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -50,6 +51,7 @@ async function AdminDashboardContent() {
             <a href="#create-store" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Crear tienda</a>
             <a href="#profiles" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Perfiles</a>
             <a href="#stores" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Tiendas</a>
+            <Link href="/dashboard/admin/solicitudes" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Solicitudes</Link>
           </nav>
           <div className="hidden shrink-0 items-center gap-3 lg:flex">
             <ThemeToggle />
@@ -67,6 +69,14 @@ async function AdminDashboardContent() {
             Gestiona accesos, perfiles de clientes y sus catálogos desde un solo lugar.
           </p>
         </section>
+
+        <Link
+          href="/dashboard/admin/solicitudes"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ClipboardList className="size-4 text-primary" aria-hidden="true" />
+          Revisar solicitudes y reclamaciones
+        </Link>
 
         <Card id="admins" size="sm" className="scroll-mt-20">
           <CardContent className="pt-4 sm:pt-5">
@@ -235,6 +245,7 @@ async function AdminDashboardContent() {
           </CardContent>
         </Card>
       </main>
+      <LegalFooter compact />
     </div>
   );
 }

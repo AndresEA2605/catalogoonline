@@ -4,7 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { categorySchema, productSchema, purchaseLinkSchema, slugFromName } from "@/modules/catalog/schemas";
-import { MAX_PRODUCT_IMAGES } from "@/modules/catalog/constants";
+import { MAX_PRODUCT_IMAGES, MAX_STORE_PRODUCTS } from "@/modules/catalog/constants";
 import { publicCatalogTag } from "@/modules/catalog/cache-tags";
 import { mediaUrlForStorageKey } from "@/modules/media/urls";
 import { requireStoreEditorAccess } from "@/modules/stores/service";
@@ -138,6 +138,16 @@ async function createProductRecord(formData: FormData) {
   const storeId = field(formData, "storeId");
   const { supabase } = await requireStoreEditorAccess(storeId, user.id);
   const input = parseProduct(formData);
+  const { count, error: countError } = await supabase
+    .from("products")
+    .select("id", { count: "exact", head: true })
+    .eq("store_id", storeId);
+  if (countError) {
+    throw new Error(`No se pudo validar el límite de productos: ${countError.message}`);
+  }
+  if ((count ?? 0) >= MAX_STORE_PRODUCTS) {
+    throw new Error(`Cada catálogo puede tener máximo ${MAX_STORE_PRODUCTS} productos. Elimina uno antes de agregar otro.`);
+  }
   const categoryIds = await validateCategoryAssignments(storeId, input.categoryIds, supabase);
   const { data, error } = await supabase.from("products").insert({
     store_id: storeId,
@@ -150,6 +160,9 @@ async function createProductRecord(formData: FormData) {
     is_published: input.isPublished,
     sort_order: input.sortOrder,
   }).select("id").single();
+  if (error?.message.includes("STORE_PRODUCT_LIMIT_REACHED")) {
+    throw new Error(`Cada catálogo puede tener máximo ${MAX_STORE_PRODUCTS} productos. Elimina uno antes de agregar otro.`);
+  }
   if (error) throw new Error(`No se pudo crear el producto: ${error.message}`);
   await persistAssignments(data.id, categoryIds, supabase);
   invalidatePublicCatalog(storeId);

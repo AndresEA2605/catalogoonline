@@ -5,6 +5,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Link from "next/link";
 import {
   setPasswordFromInvite,
   type AuthActionState,
@@ -72,6 +73,52 @@ export function AcceptInviteForm() {
               className="text-xs text-destructive"
             >
               {state.fieldErrors.confirmPassword}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="space-y-3">
+          <label className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              required
+              className="mt-1 size-4 shrink-0 accent-primary"
+              aria-invalid={Boolean(state.fieldErrors?.acceptTerms)}
+              aria-describedby={state.fieldErrors?.acceptTerms ? "terms-consent-error" : undefined}
+            />
+            <span>
+              He leído y acepto los{" "}
+              <Link className="font-medium text-primary underline underline-offset-4" href="/terminos">
+                términos y condiciones
+              </Link>.
+            </span>
+          </label>
+          {state.fieldErrors?.acceptTerms ? (
+            <p id="terms-consent-error" className="text-xs text-destructive" role="alert">
+              {state.fieldErrors.acceptTerms}
+            </p>
+          ) : null}
+          <label className="flex items-start gap-2.5 text-sm leading-6 text-muted-foreground">
+            <input
+              type="checkbox"
+              name="acceptPrivacy"
+              required
+              className="mt-1 size-4 shrink-0 accent-primary"
+              aria-invalid={Boolean(state.fieldErrors?.acceptPrivacy)}
+              aria-describedby={state.fieldErrors?.acceptPrivacy ? "privacy-consent-error" : undefined}
+            />
+            <span>
+              Leí la{" "}
+              <Link className="font-medium text-primary underline underline-offset-4" href="/privacidad">
+                política de tratamiento de datos
+              </Link>{" "}
+              y autorizo el tratamiento necesario para prestar el servicio.
+            </span>
+          </label>
+          {state.fieldErrors?.acceptPrivacy ? (
+            <p id="privacy-consent-error" className="text-xs text-destructive" role="alert">
+              {state.fieldErrors.acceptPrivacy}
             </p>
           ) : null}
         </div>
