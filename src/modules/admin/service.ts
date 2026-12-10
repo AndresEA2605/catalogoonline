@@ -12,7 +12,7 @@ export async function getAdminDashboardData() {
   const [profilesResult, storesResult] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, email, full_name, created_at")
+      .select("id, email, full_name, created_at, role")
       .order("created_at", { ascending: false }),
     supabase
       .from("stores")

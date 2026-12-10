@@ -18,6 +18,7 @@ interface LoginPageProps {
   searchParams: Promise<{
     next?: string;
     error?: string;
+    password_reset?: string;
   }>;
 }
 
@@ -40,8 +41,21 @@ async function LoginContent({ searchParams }: LoginPageProps) {
   const initialError = params.error
     ? (CALLBACK_ERRORS[params.error] ?? "Error al autenticar. Intenta nuevamente.")
     : undefined;
+  const initialSuccess = params.password_reset === "1"
+    ? "La contraseña se actualizó. Inicia sesión con la nueva contraseña."
+    : undefined;
+  const initialWarning = params.password_reset === "partial"
+    ? "La contraseña se actualizó, pero no se pudo confirmar el cierre de todas las sesiones."
+    : undefined;
 
-  return <LoginForm nextPath={nextPath} initialError={initialError} />;
+  return (
+    <LoginForm
+      nextPath={nextPath}
+      initialError={initialError}
+      initialSuccess={initialSuccess}
+      initialWarning={initialWarning}
+    />
+  );
 }
 
 export default function LoginPage({ searchParams }: LoginPageProps) {

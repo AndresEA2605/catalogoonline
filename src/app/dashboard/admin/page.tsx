@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { ShieldCheck, Store, Users } from "lucide-react";
+import { AdminAccountsPanel } from "@/components/admin/admin-accounts-panel";
+import { AdminMobileMenu } from "@/components/admin/admin-mobile-menu";
+import { AccountPasswordReset } from "@/components/admin/account-password-reset";
 import { ActionFeedbackForm } from "@/components/feedback/action-feedback-form";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -23,47 +26,64 @@ async function AdminDashboardContent() {
   await io();
   const { profiles, stores } = await getAdminDashboardData();
   const profilesById = new Map(profiles.map((profile) => [profile.id, profile]));
+  const admins = profiles
+    .filter((profile) => profile.role === "admin")
+    .map(({ id, email, full_name }) => ({ id, email, full_name }));
+  const customerProfiles = profiles.filter((profile) => profile.role === "customer");
 
   return (
     <div className="min-h-svh bg-muted/40">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href="/dashboard/admin" className="inline-flex items-center gap-3 text-base font-semibold tracking-tight">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+      <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-3 sm:h-16 sm:px-6">
+          <Link
+            href="/dashboard/admin"
+            className="inline-flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight sm:gap-3 sm:text-base"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <ShieldCheck className="size-4" aria-hidden="true" />
             </span>
-            <span>CATALOGO · Admin</span>
+            <span className="truncate">CATALOGO <span className="text-muted-foreground">· Admin</span></span>
           </Link>
-          <div className="flex items-center gap-3">
+          <nav aria-label="Navegación de administración" className="hidden items-center gap-1 lg:flex">
+            <a href="#admins" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Administradores</a>
+            <a href="#create-store" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Crear tienda</a>
+            <a href="#profiles" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Perfiles</a>
+            <a href="#stores" className="rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Tiendas</a>
+          </nav>
+          <div className="hidden shrink-0 items-center gap-3 lg:flex">
             <ThemeToggle />
             <SignOutButton />
           </div>
+          <AdminMobileMenu />
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 sm:py-12">
-        <section className="space-y-2">
+      <main className="mx-auto max-w-7xl space-y-5 px-3 py-5 sm:space-y-8 sm:px-6 sm:py-12">
+        <section className="min-w-0 space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Panel de control</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Administración</h1>
-          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            Revisa los perfiles registrados, crea tiendas para clientes y controla su publicación.
-            Las invitaciones y credenciales se administran de forma segura desde Supabase.
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">Administración</h1>
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+            Gestiona accesos, perfiles de clientes y sus catálogos desde un solo lugar.
           </p>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-          <Card>
+        <Card id="admins" size="sm" className="scroll-mt-20">
+          <CardContent className="pt-4 sm:pt-5">
+            <AdminAccountsPanel admins={admins} />
+          </CardContent>
+        </Card>
+
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <Card id="create-store" size="sm" className="scroll-mt-20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Store className="size-5 text-primary" aria-hidden="true" />
                 Crear tienda para un perfil
               </CardTitle>
-              <CardDescription>
-                Primero invita al cliente desde Supabase. Su perfil aparecerá aquí cuando inicie sesión.
-              </CardDescription>
+              <CardDescription>Asigna una tienda a un perfil existente de cliente.</CardDescription>
             </CardHeader>
             <CardContent>
-              {profiles.length ? (
+              {customerProfiles.length ? (
                 <ActionFeedbackForm
                   action={createStoreForProfile}
                   successMessage="Tienda creada y asignada al perfil."
@@ -77,10 +97,10 @@ async function AdminDashboardContent() {
                       name="ownerId"
                       required
                       defaultValue=""
-                      className="h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3.5 text-sm text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       <option value="" disabled>Selecciona un perfil</option>
-                      {profiles.map((profile) => (
+                      {customerProfiles.map((profile) => (
                         <option key={profile.id} value={profile.id}>
                           {profile.full_name ? `${profile.full_name} · ${profile.email}` : profile.email}
                         </option>
@@ -113,47 +133,50 @@ async function AdminDashboardContent() {
                 </ActionFeedbackForm>
               ) : (
                 <p className="rounded-xl border border-dashed border-border p-4 text-sm leading-6 text-muted-foreground">
-                  Aún no hay perfiles. Invita primero al cliente desde Supabase Authentication → Users.
+                  Aún no hay perfiles de cliente. Crea la cuenta del cliente en Supabase Authentication → Users.
                 </p>
               )}
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="profiles" size="sm" className="scroll-mt-20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="size-5 text-primary" aria-hidden="true" />
                 Perfiles
-                <Badge variant="secondary">{profiles.length}</Badge>
+                <Badge variant="secondary">{customerProfiles.length}</Badge>
               </CardTitle>
-              <CardDescription>Las cuentas y sus correos se consultan desde Supabase; este panel no gestiona contraseñas.</CardDescription>
+              <CardDescription>Perfiles de clientes registrados en CATALOGO.</CardDescription>
             </CardHeader>
             <CardContent>
-              {profiles.length ? (
+              {customerProfiles.length ? (
                 <ul className="divide-y divide-border/70">
-                  {profiles.map((profile) => {
+                  {customerProfiles.map((profile) => {
                     const profileStores = stores.filter((store) => store.owner_id === profile.id).length;
                     return (
-                      <li key={profile.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+                      <li key={profile.id} className="flex min-w-0 flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{profile.full_name || "Sin nombre"}</p>
                           <p className="truncate text-sm text-muted-foreground">{profile.email}</p>
                         </div>
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {profileStores} {profileStores === 1 ? "tienda" : "tiendas"}
-                        </span>
+                        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:justify-end">
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            {profileStores} {profileStores === 1 ? "tienda" : "tiendas"}
+                          </span>
+                          <AccountPasswordReset userId={profile.id} email={profile.email} />
+                        </div>
                       </li>
                     );
                   })}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">No hay perfiles registrados.</p>
+                <p className="text-sm text-muted-foreground">No hay perfiles de clientes registrados.</p>
               )}
             </CardContent>
           </Card>
         </div>
 
-        <Card>
+        <Card id="stores" size="sm" className="scroll-mt-20">
           <CardHeader>
             <CardTitle>Tiendas <Badge variant="secondary">{stores.length}</Badge></CardTitle>
             <CardDescription>Publica o despublica los catálogos asociados a cada perfil.</CardDescription>
@@ -164,13 +187,13 @@ async function AdminDashboardContent() {
                 {stores.map((store) => {
                   const owner = profilesById.get(store.owner_id);
                   return (
-                    <li key={store.id} className="flex min-w-0 items-center justify-between gap-4 rounded-xl border border-border/70 p-4">
+                    <li key={store.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/70 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
                       <div className="min-w-0">
                         <p className="truncate font-medium">{store.name}</p>
                         <p className="truncate font-mono text-xs text-muted-foreground">/catalog/{store.slug}</p>
                         <p className="mt-1 truncate text-xs text-muted-foreground">{owner?.email ?? "Perfil no disponible"}</p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end">
                         <Badge variant={store.is_published ? "default" : "secondary"}>
                           {store.is_published ? "Publicada" : "Borrador"}
                         </Badge>
