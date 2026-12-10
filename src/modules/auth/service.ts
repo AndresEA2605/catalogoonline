@@ -30,6 +30,25 @@ export async function requireAuthenticatedUser() {
   return user;
 }
 
+export async function requireAdminUser() {
+  const user = await requireAuthenticatedUser();
+  const supabase = await createClient();
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`No se pudo validar el acceso de administrador: ${error.message}`);
+  }
+  if (profile?.role !== "admin") {
+    throw new Error("No tienes permiso para administrar tiendas.");
+  }
+
+  return user;
+}
+
 export function sanitizeRedirectPath(nextPath: string | null | undefined): string {
   if (
     !nextPath ||

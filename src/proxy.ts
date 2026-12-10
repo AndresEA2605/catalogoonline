@@ -5,6 +5,13 @@ import { updateSession } from "@/lib/supabase/middleware";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    callbackUrl.searchParams.set("next", "/auth/accept-invite");
+    return NextResponse.redirect(callbackUrl);
+  }
+
   const isPrivateOrAuthRoute =
     pathname === "/dashboard" ||
     pathname.startsWith("/dashboard/") ||

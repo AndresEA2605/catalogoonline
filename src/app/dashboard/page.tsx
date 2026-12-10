@@ -24,6 +24,7 @@ async function DashboardContent() {
     getUserProfile(user.id),
     getUserStores(user.id),
   ]);
+  if (profile?.role === "admin") redirect("/dashboard/admin");
   if (!stores.length) redirect("/dashboard/onboarding");
 
   const userEmail = profile?.email || user.email || "Sin correo";

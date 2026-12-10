@@ -12,11 +12,13 @@ import {
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { InviteSessionRedirect } from "@/components/auth/invite-session-redirect";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <InviteSessionRedirect />
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-3 sm:px-6">
           <Link
@@ -43,10 +45,6 @@ export default function HomePage() {
               <LogIn className="size-4 sm:hidden" aria-hidden="true" />
               <span className="hidden sm:inline">Iniciar sesión</span>
             </Link>
-            <Link href="/register" className={buttonVariants({ size: "sm", className: "sm:h-10" })}>
-              <span className="sm:hidden">Crear</span>
-              <span className="hidden sm:inline">Crear cuenta</span>
-            </Link>
           </nav>
         </div>
       </header>
@@ -69,17 +67,29 @@ export default function HomePage() {
               </p>
             </div>
             <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-              <Link href="/register" className={buttonVariants({ size: "lg" })}>
-                Crea tu catálogo
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
+              <a
+                href="https://wa.me/573506324641?text=Hola%2C%20quiero%20contratar%20CATALOGO."
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({
+                  size: "lg",
+                  className: "bg-[#25D366] text-[#052e16] hover:bg-[#1fbd5b]",
+                })}
+              >
+                <MessageCircle className="size-4" aria-hidden="true" />
+                Contratar por WhatsApp
+              </a>
               <Link
                 href="/login"
                 className={buttonVariants({ variant: "outline", size: "lg" })}
               >
-                Ya tengo una cuenta
+                Iniciar sesión
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
+            <p className="text-sm text-muted-foreground">
+              El acceso se habilita por invitación después de contratar el servicio.
+            </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-sm text-muted-foreground">
               {["Sin carrito complicado", "Compra por tus canales", "Listo para compartir"].map((item) => (
                 <span key={item} className="inline-flex items-center gap-2">

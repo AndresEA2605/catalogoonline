@@ -19,6 +19,18 @@
 3. Aplica las migraciones incluidas en `supabase/migrations/` al proyecto Supabase.
 4. Ejecuta `npm run dev`.
 
+## Acceso de clientes
+
+CATALOGO no permite el registro público. Después de confirmar el pago, invita manualmente al cliente desde **Supabase Dashboard → Authentication → Users → Invite user**. En **Authentication → Sign In / Providers → User Signups**, desactiva **Allow new users to sign up** para impedir altas directas por correo o proveedores OAuth; las cuentas existentes e invitadas podrán iniciar sesión. Aplica este ajuste en cada proyecto Supabase de producción y pruebas.
+
+El enlace de invitación debe redirigir al dominio de la aplicación configurado como **Site URL** en Supabase. Si Supabase devuelve al usuario a la página principal con un código de autenticación, el proxy lo envía a `/auth/callback`; si devuelve tokens en el fragmento de URL, la aplicación recupera la sesión en el navegador. En ambos casos continúa en `/auth/accept-invite`, donde la persona crea su contraseña. Despliega esta versión antes de reenviar invitaciones; los enlaces ya enviados conservan su destino original, pero también se procesan al regresar a la página principal.
+
+## Administración de perfiles y tiendas
+
+Aplica la migración `0009_admin_store_management.sql` después de las migraciones anteriores. El correo `dreasymanagment@gmail.com` queda autorizado para recibir el rol admin únicamente si la cuenta fue invitada desde Supabase y el correo está confirmado. Invítalo desde **Authentication → Users → Invite user**; no hay una contraseña predeterminada. El titular define su contraseña desde `/auth/accept-invite` después de abrir el enlace enviado por Supabase.
+
+El panel `/dashboard/admin` permite revisar perfiles, crear tiendas asignadas a un perfil existente y publicar o despublicar tiendas. Para agregar un cliente, invítalo desde Supabase y espera a que inicie sesión para que su perfil aparezca en el panel. Las cuentas y contraseñas no se crean ni se administran desde CATALOGO. Los clientes no pueden crear tiendas desde la aplicación; la restricción también se aplica en acciones del servidor y en RLS.
+
 La migración `0005_supabase_storage.sql` crea el bucket `catalogo-media`, limita los archivos a 5 MB y a formatos de imagen permitidos, y autoriza cargas firmadas únicamente para las tiendas y productos propiedad del usuario autenticado. Aplica `0008_private_catalog_media.sql` en Supabase antes de desplegar esta versión: vuelve privado el bucket y convierte las URL almacenadas. Cada descarga pasa por `/api/media/`, donde RLS permite al propietario ver sus borradores y a visitantes anónimos solo las imágenes de tiendas y productos publicados.
 
 ## Despliegue

@@ -23,7 +23,9 @@ interface LoginPageProps {
 
 const CALLBACK_ERRORS: Record<string, string> = {
   auth_callback_failed:
-    "El enlace de verificación o sesión expiró. Intenta iniciar sesión nuevamente.",
+    "No se pudo completar el inicio de sesión. Verifica que uses la cuenta invitada e inténtalo nuevamente.",
+  invite_only:
+    "CATALOGO es un servicio por invitación. Si ya contrataste, inicia sesión con el correo habilitado para tu cuenta.",
 };
 
 async function LoginContent({ searchParams }: LoginPageProps) {

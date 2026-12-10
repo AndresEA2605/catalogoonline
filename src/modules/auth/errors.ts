@@ -32,7 +32,7 @@ export function mapAuthErrorMessage(error: AuthErrorLike | null | undefined): st
   }
 
   if (code === "signup_disabled") {
-    return "El registro de nuevas cuentas está deshabilitado temporalmente.";
+    return "El acceso es solo por invitación. Solicita que habiliten tu cuenta después de contratar CATALOGO.";
   }
 
   if (message.includes("provider is not enabled")) {

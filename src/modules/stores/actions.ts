@@ -2,8 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireAuthenticatedUser } from "@/modules/auth/service";
-import { ensureUserProfile } from "@/modules/profiles/service";
+import { requireAdminUser, requireAuthenticatedUser } from "@/modules/auth/service";
 import { requireOwnedStore } from "@/modules/stores/service";
 import { publicCatalogSlugTag, publicStoreTag } from "@/modules/catalog/cache-tags";
 import { mediaUrlForStorageKey } from "@/modules/media/urls";
@@ -40,13 +39,25 @@ function invalidatePublicStore(storeId: string, ...slugs: string[]) {
   }
 }
 
-export async function createStore(formData: FormData) {
-  const user = await requireAuthenticatedUser();
+export async function createStoreForProfile(formData: FormData) {
+  await requireAdminUser();
+  const ownerId = String(formData.get("ownerId") ?? "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId)) {
+    throw new Error("Selecciona un perfil válido.");
+  }
+
   const input = readStoreInput(formData);
   if (RESERVED_STORE_SLUGS.has(input.slug)) throw new Error("Ese subdominio está reservado.");
 
   const supabase = await createClient();
-  await ensureUserProfile(user);
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", ownerId)
+    .maybeSingle();
+  if (profileError) throw new Error(`No se pudo validar el perfil: ${profileError.message}`);
+  if (!profile) throw new Error("El perfil seleccionado no existe.");
+
   const { data: existing, error: lookupError } = await supabase
     .from("stores")
     .select("id")
@@ -55,14 +66,45 @@ export async function createStore(formData: FormData) {
   if (lookupError) throw new Error(`No se pudo validar el subdominio: ${lookupError.message}`);
   if (existing) throw new Error("Ese subdominio ya está en uso.");
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("stores")
-    .insert({ ...toStoreRecord(input), owner_id: user.id })
-    .select("id")
-    .single();
+    .insert({ ...toStoreRecord(input), owner_id: profile.id });
   if (error) throw new Error(`No se pudo crear la tienda: ${error.message}`);
+  revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard");
-  return { redirectTo: `/dashboard/stores/${data.id}/setup` };
+  return { redirectTo: "/dashboard/admin" };
+}
+
+export async function setAdminStorePublication(formData: FormData) {
+  await requireAdminUser();
+  const storeId = String(formData.get("storeId") ?? "");
+  const publishedValue = String(formData.get("isPublished") ?? "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(storeId)) {
+    throw new Error("La tienda seleccionada no es válida.");
+  }
+  if (publishedValue !== "true" && publishedValue !== "false") {
+    throw new Error("El estado de publicación no es válido.");
+  }
+
+  const supabase = await createClient();
+  const { data: store, error: lookupError } = await supabase
+    .from("stores")
+    .select("slug")
+    .eq("id", storeId)
+    .maybeSingle();
+  if (lookupError) throw new Error(`No se pudo cargar la tienda: ${lookupError.message}`);
+  if (!store) throw new Error("La tienda seleccionada no existe.");
+
+  const { error } = await supabase
+    .from("stores")
+    .update({ is_published: publishedValue === "true" })
+    .eq("id", storeId);
+  if (error) throw new Error(`No se pudo cambiar la publicación: ${error.message}`);
+
+  invalidatePublicStore(storeId, store.slug);
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(`/catalog/${store.slug}`);
 }
 
 export async function updateStore(formData: FormData) {

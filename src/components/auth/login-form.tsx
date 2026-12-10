@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,15 +95,12 @@ export function LoginForm({ nextPath = "/dashboard", initialError }: LoginFormPr
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        ¿No tienes cuenta?{" "}
-        <Link
-          href="/register"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          Crear cuenta
-        </Link>
-      </p>
+      {!initialError ? (
+        <p className="text-center text-sm text-muted-foreground">
+          El acceso se habilita por invitación. Si ya contrataste CATALOGO,
+          inicia sesión con el correo que se invitó.
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -2,11 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getAppUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { mapAuthErrorMessage } from "@/modules/auth/errors";
-import { loginSchema, registerSchema } from "@/modules/auth/schemas";
-import { sanitizeRedirectPath } from "@/modules/auth/service";
+import { invitePasswordSchema, loginSchema } from "@/modules/auth/schemas";
+import { requireAuthenticatedUser, sanitizeRedirectPath } from "@/modules/auth/service";
 
 export interface AuthActionState {
   error?: string;
@@ -63,54 +62,33 @@ export async function signInWithEmail(
   redirect(nextPath);
 }
 
-export async function signUpWithEmail(
+export async function setPasswordFromInvite(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
-  const rawInput = {
-    fullName: String(formData.get("fullName") ?? ""),
-    email: String(formData.get("email") ?? ""),
+  const parsed = invitePasswordSchema.safeParse({
     password: String(formData.get("password") ?? ""),
     confirmPassword: String(formData.get("confirmPassword") ?? ""),
-  };
+  });
 
-  const parsed = registerSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
       fieldErrors: extractFieldErrors(parsed.error.issues),
     };
   }
 
+  await requireAuthenticatedUser();
   const supabase = await createClient();
-  const appUrl = getAppUrl();
-
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
+  const { error } = await supabase.auth.updateUser({
     password: parsed.data.password,
-    options: {
-      emailRedirectTo: `${appUrl}/auth/callback?next=/dashboard`,
-      data: {
-        full_name: parsed.data.fullName,
-      },
-    },
   });
 
   if (error) {
-    return {
-      error: mapAuthErrorMessage(error),
-    };
+    return { error: mapAuthErrorMessage(error) };
   }
 
-  // If email confirmation is disabled in Supabase, session is returned immediately.
-  if (data.session) {
-    revalidatePath("/", "layout");
-    redirect("/dashboard");
-  }
-
-  return {
-    success:
-      "Cuenta creada. Revisa tu correo electrónico y confirma tu dirección para iniciar sesión.",
-  };
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
 }
 
 export async function signOut(): Promise<void> {

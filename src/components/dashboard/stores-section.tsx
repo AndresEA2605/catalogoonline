@@ -8,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { StoreCreateDialog } from "@/components/dashboard/store-create-dialog";
 import type { Store } from "@/types";
 
 interface StoresSectionProps {
@@ -33,11 +32,10 @@ export function StoresSection({ stores }: StoresSectionProps) {
             Administra tus catálogos digitales desde un solo lugar.
           </p>
         </div>
-        <div className="flex items-center justify-between gap-3 sm:justify-end">
+        <div className="flex items-center gap-3 sm:justify-end">
           <p className="text-sm font-medium text-muted-foreground">
             {stores.length} {stores.length === 1 ? "tienda" : "tiendas"}
           </p>
-          <StoreCreateDialog />
         </div>
       </header>
 
@@ -51,9 +49,17 @@ export function StoresSection({ stores }: StoresSectionProps) {
               Aún no tienes tiendas creadas
             </h2>
             <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-              Crea tu primera tienda y administra productos, categorías y enlaces
-              de compra desde un solo lugar.
+              El equipo de CATALOGO configurará tu tienda. Escríbenos para coordinar
+              la activación de tu catálogo.
             </p>
+            <a
+              href="https://wa.me/573506324641?text=Hola%2C%20necesito%20activar%20mi%20tienda%20en%20CATALOGO."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Contactar por WhatsApp
+            </a>
           </CardContent>
         </Card>
       ) : (
