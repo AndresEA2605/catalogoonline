@@ -35,6 +35,15 @@ export function getAppUrl(): string {
   if (configured) {
     return configured.replace(/\/+$/, "");
   }
+  const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProductionUrl) {
+    const url = new URL(
+      vercelProductionUrl.includes("://")
+        ? vercelProductionUrl
+        : `https://${vercelProductionUrl}`
+    );
+    return url.origin;
+  }
   if (typeof window !== "undefined") {
     return window.location.origin;
   }
