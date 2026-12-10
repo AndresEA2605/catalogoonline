@@ -11,28 +11,33 @@ export function InviteSessionRedirect() {
   useEffect(() => {
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
     const searchParams = new URLSearchParams(window.location.search);
-    const hasSessionToken =
-      hashParams.has("access_token") || searchParams.has("access_token");
+    const accessToken =
+      hashParams.get("access_token") ?? searchParams.get("access_token");
+    const refreshToken =
+      hashParams.get("refresh_token") ?? searchParams.get("refresh_token");
     const hasAuthError =
       hashParams.has("error") ||
       hashParams.has("error_code") ||
       searchParams.has("error") ||
       searchParams.has("error_code");
 
-    if (handled.current || (!hasSessionToken && !hasAuthError)) {
+    if (handled.current || (!accessToken && !hasAuthError)) {
       return;
     }
 
     handled.current = true;
 
-    if (hasAuthError) {
+    if (hasAuthError || !accessToken || !refreshToken) {
       router.replace("/login?error=auth_callback_failed");
       return;
     }
 
     const completeInvite = async () => {
       const supabase = createClient();
-      const { data, error } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
 
       if (error) {
         console.error("No se pudo recuperar la sesión de invitación.", error);
